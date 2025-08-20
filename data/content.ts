@@ -19,7 +19,7 @@ export const content = {
       title: "L'Excellence Culinaire",
       subtitle: "Une Passion, Un Art, Une Expérience",
       story:
-        "Depuis tout petit, j'avais un rêve : devenir styliste et modèle. Un rêve que j'ai commencé à toucher du doigt... jusqu'au jour où la vie m'a appelé ailleurs. En 2010, à seulement 16 ans, j'ai fait le choix de mettre mes ambitions entre parenthèses pour prendre soin de mes parents. C'est à ce moment là que j'ai découvert une autre passion : la cuisine.",
+        "Depuis toute petite, j'avais un rêve : devenir styliste et modèle. Un rêve que j'ai commencé à toucher du doigt... jusqu'au jour où la vie m'a appelé ailleurs. En 2010, à seulement 16 ans, j'ai fait le choix de mettre mes ambitions entre parenthèses pour prendre soin de mes parents. C'est à ce moment là que j'ai découvert une autre passion : la cuisine...",
       values: [
         {
           title: "Raffinement",

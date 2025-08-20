@@ -29,10 +29,6 @@ export function Homepage({ content }: HomepageProps) {
 
         <div className="relative z-10 text-center text-white px-6 max-w-5xl mx-auto">
           <div className="mb-8">
-            <div className="inline-flex items-center gap-3 mb-6 px-6 py-3 bg-amber-600/20 backdrop-blur-sm rounded-full border border-amber-400/30">
-              <ChefHat className="w-5 h-5 text-amber-300" />
-              <span className="text-amber-200 font-medium">Chef Privé à Domicile</span>
-            </div>
 
             <h1 className="font-serif text-6xl md:text-8xl font-bold mb-6 text-white leading-tight">
               {content.hero.title}
@@ -59,8 +55,7 @@ export function Homepage({ content }: HomepageProps) {
               size="lg"
               variant="outline"
               onClick={() => scrollToSection("contact")}
-              className="border-2 border-white/30 text-white hover:bg-white/10 px-8 py-4 text-lg font-semibold rounded-full backdrop-blur-sm transition-all duration-300"
-            >
+              className="border-2 border-white/30 text-black hover:bg-white/10 px-8 py-4 text-lg font-semibold rounded-full backdrop-blur-sm transition-all duration-300">
               Nous Contacter
             </Button>
           </div>
@@ -99,7 +94,7 @@ export function Homepage({ content }: HomepageProps) {
               <div className="relative">
                 <div className="absolute -inset-4 bg-gradient-to-r from-amber-400/20 to-amber-600/20 rounded-3xl transform rotate-2"></div>
                 <img
-                  src="/hero-chef.jpg"
+                  src="/images/hero-chef.jpg"
                   alt="Chef preparing gourmet dish"
                   className="relative rounded-2xl shadow-2xl w-full"
                 />
