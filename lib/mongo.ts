@@ -20,8 +20,11 @@ export async function getDb(): Promise<Db> {
   if (!global._mongoClient) {
     await client.connect();
     global._mongoClient = client;
+    console.log("Connecting to db...");
+    
   }
   const db = client.db(dbName);
   global._mongoDb = db;
+  console.log("Connected to DB");
   return db;
 }
