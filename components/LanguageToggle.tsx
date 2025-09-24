@@ -17,7 +17,7 @@ export function LanguageToggle({ currentLanguage, onToggle }: LanguageToggleProp
       className="border-amber-600/30 text-amber-700 hover:bg-amber-50 hover:border-amber-600 transition-all duration-300 bg-transparent"
     >
       <Globe className="w-4 h-4 mr-2" />
-      {currentLanguage === "fr" ? "EN" : "FR"}
+      {currentLanguage === "fr" ? "FR" : "EN"}
     </Button>
   )
 }

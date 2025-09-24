@@ -27,8 +27,8 @@ export function MenuComponent({ content }: MenuComponentProps) {
 
             <div className="relative">
               <img
-                src="/gourmet-plating.jpg"
-                alt="Menu Découverte"
+                src={content.menus.menu50.image || "/gourmet-plating.jpg"}
+                alt={content.menus.menu50.title}
                 className="w-full h-72 object-cover group-hover:scale-105 transition-transform duration-700"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
@@ -62,7 +62,56 @@ export function MenuComponent({ content }: MenuComponentProps) {
             </CardContent>
           </Card>
 
-          {/* Menu 80€ */}
+          {/* Menu 145€ (Premium) */}
+          <Card className="group hover:shadow-2xl transition-all duration-700 border-0 bg-white shadow-xl overflow-hidden relative">
+            <Badge className="absolute top-6 right-6 z-10 bg-gradient-to-r from-amber-600 to-amber-800 text-white px-4 py-2 text-sm font-semibold">
+              <Sparkles className="w-4 h-4 mr-1" />
+              Signature
+            </Badge>
+
+            <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-amber-600 to-amber-800"></div>
+
+            <div className="relative">
+              <img
+                src={content.menus.menu120.image || "/luxury-gourmet-meal.png"}
+                alt={content.menus.menu120.title}
+                className="w-full h-72 object-cover group-hover:scale-105 transition-transform duration-700"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+              <div className="absolute bottom-6 left-6 text-white">
+                <h3 className="font-serif text-3xl font-bold mb-2">{content.menus.menu120.title}</h3>
+                <div className="flex items-center gap-2">
+                  <span className="text-4xl font-bold text-amber-300">{content.menus.menu120.price}</span>
+                  <span className="text-amber-200">par personne</span>
+                </div>
+              </div>
+            </div>
+
+            <CardContent className="p-8">
+              <p className="text-amber-700 mb-2 italic">{content.menus.menu120.description}</p>
+              {content.menus.menu120.note && (
+                <p className="text-amber-600 text-sm mb-6">{content.menus.menu120.note}</p>
+              )}
+              <div className="space-y-4">
+                {content.menus.menu120.items.map((item: any, index: number) => (
+                  <div
+                    key={index}
+                    className="flex items-start gap-4 p-4 rounded-xl bg-amber-50/50 hover:bg-amber-50 transition-colors"
+                  >
+                    <div className="w-8 h-8 bg-gradient-to-br from-amber-600 to-amber-700 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                      <ChefHat className="w-4 h-4 text-white" />
+                    </div>
+                    <div>
+                      <h4 className="font-semibold text-amber-900 mb-1">{item.name}</h4>
+                      <p className="text-gray-600 text-sm leading-relaxed">{item.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Cocktail Dînatoire 100€ */}
           <Card className="group hover:shadow-2xl transition-all duration-700 border-0 bg-white shadow-xl overflow-hidden relative">
             <Badge className="absolute top-6 right-6 z-10 bg-gradient-to-r from-amber-500 to-amber-600 text-white px-4 py-2 text-sm font-semibold">
               <Star className="w-4 h-4 mr-1" />
@@ -73,24 +122,27 @@ export function MenuComponent({ content }: MenuComponentProps) {
 
             <div className="relative">
               <img
-                src="/luxury-fine-dining.jpg"
-                alt="Menu Prestige"
+                src={content.menus.cocktailDinner.image || "/luxury-fine-dining.jpg"}
+                alt={content.menus.cocktailDinner.title}
                 className="w-full h-72 object-cover group-hover:scale-105 transition-transform duration-700"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
               <div className="absolute bottom-6 left-6 text-white">
-                <h3 className="font-serif text-3xl font-bold mb-2">{content.menus.menu80.title}</h3>
+                <h3 className="font-serif text-3xl font-bold mb-2">{content.menus.cocktailDinner.title}</h3>
                 <div className="flex items-center gap-2">
-                  <span className="text-4xl font-bold text-amber-300">{content.menus.menu80.price}</span>
+                  <span className="text-4xl font-bold text-amber-300">{content.menus.cocktailDinner.price}</span>
                   <span className="text-amber-200">par personne</span>
                 </div>
               </div>
             </div>
 
             <CardContent className="p-8">
-              <p className="text-amber-700 mb-6 italic">{content.menus.menu80.description}</p>
+              <p className="text-amber-700 mb-2 italic">{content.menus.cocktailDinner.description}</p>
+              {content.menus.cocktailDinner.note && (
+                <p className="text-amber-600 text-sm mb-6">{content.menus.cocktailDinner.note}</p>
+              )}
               <div className="space-y-4">
-                {content.menus.menu80.items.map((item: any, index: number) => (
+                {content.menus.cocktailDinner.items.map((item: any, index: number) => (
                   <div
                     key={index}
                     className="flex items-start gap-4 p-4 rounded-xl bg-amber-50/50 hover:bg-amber-50 transition-colors"
@@ -101,6 +153,126 @@ export function MenuComponent({ content }: MenuComponentProps) {
                     <div>
                       <h4 className="font-semibold text-amber-900 mb-1">{item.name}</h4>
                       <p className="text-gray-600 text-sm leading-relaxed">{item.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Menu de Mariage 250€ */}
+          <Card className="group hover:shadow-2xl transition-all duration-700 border-0 bg-white shadow-xl overflow-hidden relative">
+            <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-amber-500 to-amber-700"></div>
+            <div className="relative">
+              <img
+                src={content.menus.wedding.image || "/gourmet-dish.png"}
+                alt={content.menus.wedding.title}
+                className="w-full h-72 object-cover group-hover:scale-105 transition-transform duration-700"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+              <div className="absolute bottom-6 left-6 text-white">
+                <h3 className="font-serif text-3xl font-bold mb-2">{content.menus.wedding.title}</h3>
+                <div className="flex items-center gap-2">
+                  <span className="text-4xl font-bold text-amber-300">{content.menus.wedding.price}</span>
+                  <span className="text-amber-200">par personne</span>
+                </div>
+              </div>
+            </div>
+
+            <CardContent className="p-8">
+              <p className="text-amber-700 mb-2 italic">{content.menus.wedding.description}</p>
+              {content.menus.wedding.note && (
+                <p className="text-amber-600 text-sm mb-6">{content.menus.wedding.note}</p>
+              )}
+              <div className="space-y-4">
+                {content.menus.wedding.items.map((item: any, index: number) => (
+                  <div
+                    key={index}
+                    className="flex items-start gap-4 p-4 rounded-xl bg-amber-50/50 hover:bg-amber-50 transition-colors"
+                  >
+                    <div className="w-8 h-8 bg-amber-600 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                      <span className="text-white text-sm font-bold">{index + 1}</span>
+                    </div>
+                    <div>
+                      <h4 className="font-semibold text-amber-900 mb-1">{item.name}</h4>
+                      <p className="text-gray-600 text-sm leading-relaxed">{item.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Brunch Section */}
+        <div className="mt-20 grid lg:grid-cols-2 gap-12 max-w-7xl mx-auto">
+          {/* Brunch Cocktail */}
+          <Card className="group hover:shadow-2xl transition-all duration-700 border-0 bg-white shadow-xl overflow-hidden relative">
+            <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-amber-400 to-amber-600"></div>
+            <div className="relative">
+              <img
+                src={content.menus.brunch.image || "/chef-cooking-elegant.jpg"}
+                alt={content.menus.brunch.title}
+                className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-700"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+              <div className="absolute bottom-6 left-6 text-white">
+                <h3 className="font-serif text-3xl font-bold mb-2">{content.menus.brunch.title}</h3>
+                <div className="flex items-center gap-2">
+                  <span className="text-3xl font-bold text-amber-300">{content.menus.brunch.price}</span>
+                  <span className="text-amber-200">par personne</span>
+                </div>
+              </div>
+            </div>
+            <CardContent className="p-8">
+              <p className="text-amber-700 mb-2 italic">{content.menus.brunch.description}</p>
+              {content.menus.brunch.note && (
+                <p className="text-amber-600 text-sm mb-6">{content.menus.brunch.note}</p>
+              )}
+              <div className="space-y-3">
+                {content.menus.brunch.items.map((item: any, index: number) => (
+                  <div key={index} className="flex items-start gap-3">
+                    <div className="w-2 h-2 rounded-full bg-amber-600 mt-2" />
+                    <div>
+                      <h4 className="font-semibold text-amber-900">{item.name}</h4>
+                      <p className="text-gray-600 text-sm">{item.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Brunch Traditionnel */}
+          <Card className="group hover:shadow-2xl transition-all duration-700 border-0 bg-white shadow-xl overflow-hidden relative">
+            <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-amber-400 to-amber-600"></div>
+            <div className="relative">
+              <img
+                src={content.menus.brunchSimple.image || "/elegant-chef-gourmet.png"}
+                alt={content.menus.brunchSimple.title}
+                className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-700"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+              <div className="absolute bottom-6 left-6 text-white">
+                <h3 className="font-serif text-3xl font-bold mb-2">{content.menus.brunchSimple.title}</h3>
+                <div className="flex items-center gap-2">
+                  <span className="text-3xl font-bold text-amber-300">{content.menus.brunchSimple.price}</span>
+                  <span className="text-amber-200">par personne</span>
+                </div>
+              </div>
+            </div>
+            <CardContent className="p-8">
+              <p className="text-amber-700 mb-2 italic">{content.menus.brunchSimple.description}</p>
+              {content.menus.brunchSimple.note && (
+                <p className="text-amber-600 text-sm mb-6">{content.menus.brunchSimple.note}</p>
+              )}
+              <div className="space-y-3">
+                {content.menus.brunchSimple.items.map((item: any, index: number) => (
+                  <div key={index} className="flex items-start gap-3">
+                    <div className="w-2 h-2 rounded-full bg-amber-600 mt-2" />
+                    <div>
+                      <h4 className="font-semibold text-amber-900">{item.name}</h4>
+                      <p className="text-gray-600 text-sm">{item.description}</p>
                     </div>
                   </div>
                 ))}

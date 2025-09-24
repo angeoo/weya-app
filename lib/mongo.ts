@@ -18,13 +18,19 @@ export async function getDb(): Promise<Db> {
 
   const client = global._mongoClient ?? new MongoClient(uri);
   if (!global._mongoClient) {
-    await client.connect();
+    console.log("[db] Connecting to MongoDB", { dbName });
+    try {
+      await client.connect();
+      console.log("[db] Connected to MongoDB client");
+    } catch (err) {
+      console.error("[db] MongoDB connect error", err);
+      throw err;
+    }
     global._mongoClient = client;
-    console.log("Connecting to db...");
     
   }
   const db = client.db(dbName);
   global._mongoDb = db;
-  console.log("Connected to DB");
+  console.log("[db] Using database", { dbName });
   return db;
 }

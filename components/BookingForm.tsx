@@ -1,228 +1,397 @@
-"use client";
+"use client"
 
-import { useEffect, useMemo, useState } from "react";
-import { format } from "date-fns";
-import { DayPicker } from "react-day-picker";
-import "react-day-picker/dist/style.css";
+import type React from "react"
 
-type Availability = { date: string; blocked: string[]; dayAvailable: boolean };
+import { useState, useEffect } from "react"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Calendar, MapPin, Users, Send, ChefHat, Utensils, Loader2, AlertCircle } from "lucide-react"
+import { toast } from "sonner"
+import { createReservation, getAvailableDates } from "@/app/actions/reservations"
+import { serializeForClient } from "@/utils/mongo-serialize"
+import { CreateReservationResult } from "@/types/reservation"
 
-const TIME_SLOTS = [
-  "12:00","12:30","13:00","13:30","14:00",
-  "16:00","18:00","18:30","19:00","19:30","20:00","20:30"
-];
+interface BookingFormProps {
+  content: any
+}
 
-export function BookingForm() {
-  const [selected, setSelected] = useState<Date | undefined>();
-  const isoDate = useMemo(
-    () => (selected ? format(selected, "yyyy-MM-dd") : undefined),
-    [selected]
-  );
+export function BookingForm({ content }: BookingFormProps) {
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    date: "",
+    location: "",
+    guests: "",
+    formula: "",
+    message: "",
+  })
 
-  const [blocked, setBlocked] = useState<string[]>([]);
-  const [loadingAvail, setLoadingAvail] = useState(false);
-  const [dayAvailable, setDayAvailable] = useState<boolean | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [unavailableDates, setUnavailableDates] = useState<string[]>([])
+  const [isLoadingDates, setIsLoadingDates] = useState(true)
+  const [dateError, setDateError] = useState("")
 
+  // Load available dates on component mount
   useEffect(() => {
-    if (!isoDate) {
-      setBlocked([]);
-      setDayAvailable(null);
-      return;
-    }
-    (async () => {
-      setLoadingAvail(true);
-      try {
-        const res = await fetch(`/api/reservations/availability?date=${isoDate}`);
-        const data: Availability | { error: string } = await res.json();
+    loadAvailableDates()
+  }, [])
 
-        if ("blocked" in data) {
-          setBlocked(data.blocked || []);
-          setDayAvailable(data.dayAvailable ?? null);
-        } else {
-          // Defensive: treat as available if API shape is unexpected
-          setBlocked([]);
-          setDayAvailable(true);
-        }
-      } catch (e) {
-        console.log("Unable to fetch availability: ", e);
-        // On network error, don’t block the user entirely; show as unknown.
-        setBlocked([]);
-        setDayAvailable(null);
-      } finally {
-        setLoadingAvail(false);
-      }
-    })();
-  }, [isoDate]);
-
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [partySize, setPartySize] = useState(2);
-  const [timeSlot, setTimeSlot] = useState("");
-  const [notes, setNotes] = useState("");
-
-  const [submitting, setSubmitting] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-
-  // ✅ Proper boolean return; also guards against any accidental undefined in TIME_SLOTS
-  const available = TIME_SLOTS.filter((t) => t && !blocked.includes(t));
-
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!selected || !timeSlot) return;
-
-    setSubmitting(true);
-    setMessage(null);
+  const loadAvailableDates = async () => {
+    setIsLoadingDates(true)
     try {
-      const res = await fetch("/api/reservations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fullName,
-          email,
-          phone,
-          partySize,
-          date: format(selected, "yyyy-MM-dd"),
-          timeSlot,
-          notes,
-        }),
-      });
-      const json = await res.json();
-
-      if (res.ok && (json as any).ok) {
-        setMessage("Request sent ✅ You’ll receive a confirmation after admin validation.");
-        // Optimistically block that slot so the user sees it disappear
-        setBlocked((prev) => [...new Set([...prev, timeSlot])]);
-        setTimeSlot("");
-      } else if (res.status === 409) {
-        setMessage("Sorry, this slot was just booked. Pick another one.");
-        // Force a refresh of availability for the date
-        if (isoDate) {
-          const ref = await fetch(`/api/reservations/availability?date=${isoDate}`);
-          const data: Availability = await ref.json();
-          setBlocked(data.blocked || []);
-        }
-      } else {
-        setMessage((json as any)?.error || "Something went wrong. Please try again.");
+      const result = await getAvailableDates()
+      if (result.success) {
+        setUnavailableDates(result.unavailableDates || [])
       }
-    } catch {
-      setMessage("Network error. Please try again.");
+    } catch (error) {
+      console.error("Error loading available dates:", error)
     } finally {
-      setSubmitting(false);
+      setIsLoadingDates(false)
     }
   }
 
-  const dayBanner =
-    dayAvailable === false
-      ? "This date already has bookings."
-      : dayAvailable === true
-      ? (blocked.length === 0 ? "This date is fully available." : "Some slots are unavailable.")
-      : null;
+  // Check if a date is available
+  const isDateAvailable = (dateString: string) => {
+    if (!dateString) return true
+
+    const date = new Date(dateString)
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+
+    // Disable past dates
+    if (date < today) return false
+
+    // Disable unavailable dates
+    if (unavailableDates.includes(dateString)) return false
+
+    return true
+  }
+
+  // Generate minimum date (tomorrow)
+  const getMinDate = () => {
+    const tomorrow = new Date()
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    return tomorrow.toISOString().split("T")[0]
+  }
+
+  // Generate maximum date (1 year from now)
+  const getMaxDate = () => {
+    const maxDate = new Date()
+    maxDate.setFullYear(maxDate.getFullYear() + 1)
+    return maxDate.toISOString().split("T")[0]
+  }
+
+  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedDate = e.target.value
+    setDateError("")
+
+    if (selectedDate && !isDateAvailable(selectedDate)) {
+      setDateError(
+        content.language === "fr"
+          ? "Cette date n'est pas disponible. Veuillez choisir une autre date."
+          : "This date is not available. Please choose another date.",
+      )
+      return
+    }
+
+    setFormData({ ...formData, date: selectedDate })
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+
+    // Validate required fields
+    if (
+      !formData.name ||
+      !formData.email ||
+      !formData.date ||
+      !formData.location ||
+      !formData.guests ||
+      !formData.formula
+    ) {
+      toast.error(
+        content.language === "fr"
+          ? "Veuillez remplir tous les champs obligatoires."
+          : "Please fill in all required fields.",
+      )
+      return;
+    }
+
+    // Validate date availability
+    if (!isDateAvailable(formData.date)) {
+      toast.error(
+        content.language === "fr"
+          ? "La date sélectionnée n'est plus disponible."
+          : "The selected date is no longer available.",
+      )
+      return;
+    }
+
+    // Validate minimum guests for certain formulas
+    const guestCount = Number.parseInt(formData.guests)
+    // Menus now require min 8 guests; brunch remains min 6
+    if (formData.formula.includes("Menu") && guestCount < 8) {
+      toast.error(
+        content.language === "fr"
+          ? "Les menus nécessitent un minimum de 8 personnes."
+          : "Menus require a minimum of 8 people.",
+      )
+      return;
+    }
+    if (formData.formula.includes("Brunch") && guestCount < 6) {
+      toast.error(
+        content.language === "fr"
+          ? "Le brunch nécessite un minimum de 6 personnes."
+          : "Brunch requires a minimum of 6 people.",
+      )
+      return;
+    }
+
+    setIsSubmitting(true)
+
+    try {
+      const result = await createReservation({
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone || undefined,
+        event_date: formData.date,
+        location: formData.location,
+        guests: guestCount,
+        formula: formData.formula,
+        message: formData.message || undefined,
+        language: content.language || "fr",
+      })
+      
+      const deserializedResult = serializeForClient<CreateReservationResult>(result);
+      if (deserializedResult.success) {
+        toast.success(deserializedResult.message)
+        // Reset form
+        setFormData({
+          name: "",
+          email: "",
+          phone: "",
+          date: "",
+          location: "",
+          guests: "",
+          formula: "",
+          message: "",
+        });
+        // Reload available dates
+        loadAvailableDates()
+      } else {
+        toast.error(deserializedResult.message)
+      }
+    } catch (error) {
+      toast.error(
+        content.language === "fr"
+          ? "Une erreur est survenue. Veuillez réessayer."
+          : "An error occurred. Please try again.",
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
 
   return (
-    <section className="grid md:grid-cols-2 gap-6">
-      {/* LEFT: Date + slots */}
-      <div className="bg-white border rounded-2xl p-4 shadow">
-        <h3 className="font-semibold mb-2">Pick a date</h3>
-        <DayPicker
-          mode="single"
-          selected={selected}
-          onSelect={setSelected}
-          // (Optional) You can add min/max or disabled days here
-        />
-
-        {selected && (
-          <>
-            <div className="mt-3">
-              <div className="flex items-center gap-2">
-                <h4 className="font-medium">Time slots</h4>
-                {loadingAvail && <span className="text-xs">Loading…</span>}
-              </div>
-
-              {dayBanner && <p className="text-xs text-gray-600 mt-1">{dayBanner}</p>}
-
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {available.length === 0 && (
-                  <p className="col-span-3 text-sm">No slots available</p>
-                )}
-                {available.map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    disabled={!selected}
-                    onClick={() => setTimeSlot(t)}
-                    className={`border rounded-lg px-3 py-2 text-sm ${
-                      timeSlot === t ? "bg-black text-white" : "bg-white"
-                    }`}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
+    <section id="booking" className="py-20 bg-gradient-to-b from-amber-50/30 to-cream-50">
+      <div className="container mx-auto px-6">
+        <div className="max-w-4xl mx-auto">
+          <div className="text-center mb-16">
+            <div className="inline-flex items-center gap-2 mb-4 text-amber-700">
+              <div className="w-8 h-0.5 bg-amber-600"></div>
+              <Utensils className="w-5 h-5" />
+              <div className="w-8 h-0.5 bg-amber-600"></div>
             </div>
+            <h2 className="font-serif text-5xl md:text-6xl font-bold mb-6 text-amber-900">{content.booking.title}</h2>
+            <p className="text-xl text-amber-700 max-w-3xl mx-auto">{content.booking.subtitle}</p>
+          </div>
 
-            {blocked.length > 0 && (
-              <p className="text-xs text-gray-500 mt-2">
-                Unavailable: {blocked.join(", ")}
-              </p>
-            )}
-          </>
-        )}
-      </div>
+          <Card className="shadow-2xl border-0 bg-white overflow-hidden">
+            <CardHeader className="bg-gradient-to-r from-amber-600 to-amber-700 text-white text-center py-8">
+              <div className="flex items-center justify-center gap-3 mb-4">
+                <ChefHat className="w-8 h-8" />
+                <CardTitle className="font-serif text-3xl font-bold">Réservation Gastronomique</CardTitle>
+              </div>
+              <p className="text-amber-100">Créons ensemble votre expérience culinaire unique</p>
+            </CardHeader>
 
-      {/* RIGHT: Form */}
-      <form onSubmit={onSubmit} className="bg-white border rounded-2xl p-4 shadow space-y-3">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <input
-            className="border rounded-lg p-2"
-            placeholder="Full name"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            required
-          />
-          <input
-            className="border rounded-lg p-2"
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-          <input
-            className="border rounded-lg p-2"
-            placeholder="Phone (optional)"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
-          <input
-            className="border rounded-lg p-2"
-            type="number"
-            min={1}
-            placeholder="Party size"
-            value={partySize}
-            onChange={(e) => setPartySize(parseInt(e.target.value || "1", 10))}
-            required
-          />
+            <CardContent className="p-8">
+              <form onSubmit={handleSubmit} className="space-y-8">
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div className="space-y-3">
+                    <Label htmlFor="name" className="flex items-center gap-2 text-amber-900 font-semibold text-lg">
+                      <ChefHat className="w-5 h-5 text-amber-600" />
+                      Nom complet *
+                    </Label>
+                    <Input
+                      id="name"
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      required
+                      className="border-2 border-amber-200 focus:border-amber-500 focus:ring-amber-500 rounded-xl py-3 text-lg"
+                      placeholder="Votre nom complet"
+                    />
+                  </div>
+
+                  <div className="space-y-3">
+                    <Label htmlFor="email" className="flex items-center gap-2 text-amber-900 font-semibold text-lg">
+                      <Send className="w-5 h-5 text-amber-600" />
+                      Email *
+                    </Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      required
+                      className="border-2 border-amber-200 focus:border-amber-500 focus:ring-amber-500 rounded-xl py-3 text-lg"
+                      placeholder="votre@email.com"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <Label htmlFor="phone" className="flex items-center gap-2 text-amber-900 font-semibold text-lg">
+                    📱 Téléphone
+                  </Label>
+                  <Input
+                    id="phone"
+                    type="tel"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    className="border-2 border-amber-200 focus:border-amber-500 focus:ring-amber-500 rounded-xl py-3 text-lg"
+                    placeholder="06 12 34 56 78"
+                  />
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div className="space-y-3">
+                    <Label htmlFor="date" className="flex items-center gap-2 text-amber-900 font-semibold text-lg">
+                      <Calendar className="w-5 h-5 text-amber-600" />
+                      {content.booking.form.date} *{isLoadingDates && <Loader2 className="w-4 h-4 animate-spin ml-2" />}
+                    </Label>
+                    <Input
+                      id="date"
+                      type="date"
+                      value={formData.date}
+                      onChange={handleDateChange}
+                      required
+                      disabled={isLoadingDates}
+                      min={getMinDate()}
+                      max={getMaxDate()}
+                      className={`border-2 focus:ring-amber-500 rounded-xl py-3 text-lg ${
+                        dateError ? "border-red-500 focus:border-red-500" : "border-amber-200 focus:border-amber-500"
+                      }`}
+                    />
+                    {dateError && (
+                      <div className="flex items-center gap-2 text-red-600 text-sm">
+                        <AlertCircle className="w-4 h-4" />
+                        {dateError}
+                      </div>
+                    )}
+                    {unavailableDates.length > 0 && !dateError && (
+                      <p className="text-sm text-amber-600">
+                        ⚠️ Certaines dates peuvent être indisponibles selon la capacité
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-3">
+                    <Label htmlFor="guests" className="flex items-center gap-2 text-amber-900 font-semibold text-lg">
+                      <Users className="w-5 h-5 text-amber-600" />
+                      {content.booking.form.guests} *
+                    </Label>
+                    <Input
+                      id="guests"
+                      type="number"
+                      min="1"
+                      max="100"
+                      value={formData.guests}
+                      onChange={(e) => setFormData({ ...formData, guests: e.target.value })}
+                      required
+                      className="border-2 border-amber-200 focus:border-amber-500 focus:ring-amber-500 rounded-xl py-3 text-lg"
+                      placeholder="Nombre de convives"
+                    />
+                    <p className="text-sm text-amber-600">
+                      💡 Minimum 6 personnes pour les menus gastronomiques et brunchs
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <Label htmlFor="location" className="flex items-center gap-2 text-amber-900 font-semibold text-lg">
+                    <MapPin className="w-5 h-5 text-amber-600" />
+                    {content.booking.form.location} *
+                  </Label>
+                  <Input
+                    id="location"
+                    value={formData.location}
+                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                    required
+                    className="border-2 border-amber-200 focus:border-amber-500 focus:ring-amber-500 rounded-xl py-3 text-lg"
+                    placeholder="Adresse complète de l'événement"
+                  />
+                </div>
+
+                <div className="space-y-3">
+                  <Label htmlFor="formula" className="text-amber-900 font-semibold text-lg">
+                    {content.booking.form.formula} *
+                  </Label>
+                  <Select onValueChange={(value) => setFormData({ ...formData, formula: value })}>
+                    <SelectTrigger className="border-2 border-amber-200 focus:border-amber-500 focus:ring-amber-500 rounded-xl py-3 text-lg">
+                      <SelectValue placeholder="Sélectionnez votre expérience culinaire" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl">
+                      {content.booking.formulas.map((formula: string, index: number) => (
+                        <SelectItem key={index} value={formula} className="text-lg py-3">
+                          {formula}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-3">
+                  <Label htmlFor="message" className="text-amber-900 font-semibold text-lg">
+                    {content.booking.form.message}
+                  </Label>
+                  <Textarea
+                    id="message"
+                    value={formData.message}
+                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                    rows={5}
+                    className="border-2 border-amber-200 focus:border-amber-500 focus:ring-amber-500 rounded-xl text-lg"
+                    placeholder="Allergies, préférences alimentaires, occasions spéciales, demandes particulières..."
+                  />
+                </div>
+
+                <Button
+                  type="submit"
+                  disabled={isSubmitting || isLoadingDates || !!dateError}
+                  className="w-full bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white py-4 text-xl font-semibold rounded-xl shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-6 h-6 mr-3 animate-spin" />
+                      Envoi en cours...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-6 h-6 mr-3" />
+                      {content.booking.form.submit}
+                    </>
+                  )}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
         </div>
-
-        <textarea
-          className="border rounded-lg p-2 w-full"
-          rows={3}
-          placeholder="Notes (allergies, occasion…)"
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-        />
-
-        <button
-          className="w-full rounded-xl p-3 bg-black text-white disabled:opacity-50"
-          disabled={submitting || !selected || !timeSlot}
-          type="submit"
-        >
-          {submitting ? "Sending…" : "Request reservation"}
-        </button>
-
-        {message && <p className="text-sm mt-1">{message}</p>}
-      </form>
+      </div>
     </section>
-  );
+  )
 }
