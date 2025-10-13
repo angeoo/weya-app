@@ -50,32 +50,36 @@ export function CocktailBarComponent({ content }: CocktailBarComponentProps) {
                 </div>
               )}
 
-              <CardHeader className="text-center pb-4">
+              <div className="relative h-48 overflow-hidden">
+                <img
+                  src={formula.image || "/images/cocktails/cocktail-menu.jpg"}
+                  alt={formula.name}
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent"></div>
+                <div className="absolute top-4 left-4 flex items-center gap-2 bg-white/90 text-amber-900 px-3 py-1 rounded-full text-xs font-semibold">
+                  <Clock className="w-3 h-3" />
+                  <span>{formula.duration}</span>
+                </div>
+              </div>
+
+              <CardHeader className="text-center pb-4 pt-6">
                 <div
-                  className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform duration-300 ${
+                  className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform duration-300 ${
                     formula.popular
                       ? "bg-gradient-to-br from-amber-500 to-amber-600"
                       : "bg-gradient-to-br from-amber-600 to-amber-700"
                   }`}
                 >
-                  <Wine className="w-8 h-8 text-white" />
+                  <Wine className="w-7 h-7 text-white" />
                 </div>
-                <CardTitle className={`text-xl font-serif ${formula.popular ? "text-amber-900" : "text-amber-900"}`}>
-                  {formula.name}
-                </CardTitle>
+                <CardTitle className="text-xl font-serif text-amber-900">{formula.name}</CardTitle>
               </CardHeader>
 
               <CardContent className="text-center px-6 pb-8">
                 <p className={`text-sm mb-6 leading-relaxed ${formula.popular ? "text-amber-800" : "text-gray-600"}`}>
                   {formula.description}
                 </p>
-
-                <div className="flex items-center justify-center gap-2 mb-6">
-                  <Clock className="w-4 h-4 text-amber-600" />
-                  <span className={`text-sm ${formula.popular ? "text-amber-800" : "text-gray-600"}`}>
-                    {formula.duration}
-                  </span>
-                </div>
 
                 <div className={`text-4xl font-bold mb-2 ${formula.popular ? "text-amber-600" : "text-amber-700"}`}>
                   {formula.price}

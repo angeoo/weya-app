@@ -98,8 +98,8 @@ export function MenuComponent({ content }: MenuComponentProps) {
                     key={index}
                     className="flex items-start gap-4 p-4 rounded-xl bg-amber-50/50 hover:bg-amber-50 transition-colors"
                   >
-                    <div className="w-8 h-8 bg-gradient-to-br from-amber-600 to-amber-700 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
-                      <ChefHat className="w-4 h-4 text-white" />
+                    <div className="w-8 h-8 bg-amber-600 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                      <span className="text-white text-sm font-bold">{index + 1}</span>
                     </div>
                     <div>
                       <h4 className="font-semibold text-amber-900 mb-1">{item.name}</h4>
@@ -107,9 +107,9 @@ export function MenuComponent({ content }: MenuComponentProps) {
                     </div>
                   </div>
                 ))}
-              </div>
-            </CardContent>
-          </Card>
+             </div>
+           </CardContent>
+         </Card>
 
           {/* Cocktail Dînatoire 100€ */}
           <Card className="group hover:shadow-2xl transition-all duration-700 border-0 bg-white shadow-xl overflow-hidden relative">
@@ -147,8 +147,8 @@ export function MenuComponent({ content }: MenuComponentProps) {
                     key={index}
                     className="flex items-start gap-4 p-4 rounded-xl bg-amber-50/50 hover:bg-amber-50 transition-colors"
                   >
-                    <div className="w-8 h-8 bg-gradient-to-br from-amber-500 to-amber-600 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
-                      <ChefHat className="w-4 h-4 text-white" />
+                    <div className="w-8 h-8 bg-amber-600 rounded-full flex items-center justify-center flex-shrink-0 mt-1">
+                      <span className="text-white text-sm font-bold">{index + 1}</span>
                     </div>
                     <div>
                       <h4 className="font-semibold text-amber-900 mb-1">{item.name}</h4>
