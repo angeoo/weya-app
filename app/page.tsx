@@ -20,7 +20,7 @@ export default function WeyaPrivePage() {
   return (
     <div className="min-h-screen bg-white">
       <Navigation content={t} currentLanguage={currentLanguage} onLanguageToggle={toggleLanguage} />
-
+    
       <Homepage content={t} />
       <MenuComponent content={t} />
       <CocktailBarComponent content={t} />

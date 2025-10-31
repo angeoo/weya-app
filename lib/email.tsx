@@ -26,7 +26,7 @@ interface CancellationEmailProps extends EmailTemplateProps {
 export const pendingReservationTemplate = (props: EmailTemplateProps, language: "fr" | "en") => {
   const content = {
     fr: {
-      subject: "Demande de réservation reçue - Weya Privé",
+      subject: "Demande de réservation reçue - Weya Privée",
       title: "Demande de réservation reçue",
       greeting: `Bonjour ${props.name},`,
       message:
@@ -45,7 +45,7 @@ export const pendingReservationTemplate = (props: EmailTemplateProps, language: 
       footer: "Merci pour votre confiance,<br/>L'équipe Weya Privé",
     },
     en: {
-      subject: "Reservation request received - Weya Privé",
+      subject: "Reservation request received - Weya Privée",
       title: "Reservation request received",
       greeting: `Hello ${props.name},`,
       message:

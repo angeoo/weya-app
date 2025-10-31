@@ -1,12 +1,46 @@
+import { useState } from "react"
+
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Star, ChefHat, Sparkles } from "lucide-react"
+import { Star, ChefHat, Sparkles, ChevronDown } from "lucide-react"
 
 interface MenuComponentProps {
   content: any
 }
 
+type MenuKey = "menu50" | "menu120" | "cocktailDinner" | "wedding" | "brunch" | "brunchSimple"
+
+const initialExpansionState: Record<MenuKey, boolean> = {
+  menu50: false,
+  menu120: false,
+  cocktailDinner: false,
+  wedding: false,
+  brunch: false,
+  brunchSimple: false,
+}
+
 export function MenuComponent({ content }: MenuComponentProps) {
+  const [expandedMenus, setExpandedMenus] = useState(initialExpansionState)
+  const isFrench = content?.nav?.home === "Accueil"
+
+  const toggleMenu = (key: MenuKey) => {
+    setExpandedMenus((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }))
+  }
+
+  const openLabel = isFrench ? "Voir le détail complet" : "View full menu"
+  const closeLabel = isFrench ? "Masquer le détail" : "Hide details"
+  const {
+    menu50: isMenu50Expanded,
+    menu120: isMenu120Expanded,
+    cocktailDinner: isCocktailDinnerExpanded,
+    wedding: isWeddingExpanded,
+    brunch: isBrunchExpanded,
+    brunchSimple: isBrunchSimpleExpanded,
+  } = expandedMenus
+
   return (
     <section id="menus" className="py-20 bg-gradient-to-b from-white to-amber-50/30">
       <div className="container mx-auto px-6">
@@ -25,7 +59,12 @@ export function MenuComponent({ content }: MenuComponentProps) {
           <Card className="group hover:shadow-2xl transition-all duration-700 border-0 bg-white shadow-xl overflow-hidden relative">
             <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-amber-400 to-amber-600"></div>
 
-            <div className="relative">
+            <button
+              type="button"
+              onClick={() => toggleMenu("menu50")}
+              aria-expanded={isMenu50Expanded}
+              className="relative block w-full text-left focus:outline-none"
+            >
               <img
                 src={content.menus.menu50.image || "/gourmet-plating.jpg"}
                 alt={content.menus.menu50.title}
@@ -39,11 +78,26 @@ export function MenuComponent({ content }: MenuComponentProps) {
                   <span className="text-amber-200">par personne</span>
                 </div>
               </div>
-            </div>
+            </button>
 
             <CardContent className="p-8">
-              <p className="text-amber-700 mb-6 italic">{content.menus.menu50.description}</p>
-              <div className="space-y-4">
+              <p className="text-amber-700 italic">{content.menus.menu50.description}</p>
+              <button
+                type="button"
+                onClick={() => toggleMenu("menu50")}
+                aria-expanded={isMenu50Expanded}
+                aria-controls="menu50-items"
+                className="mt-6 w-full flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-5 py-3 text-amber-800 font-semibold transition-colors hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white"
+              >
+                <span>{isMenu50Expanded ? closeLabel : openLabel}</span>
+                <ChevronDown
+                  className={`w-5 h-5 transition-transform duration-300 ${isMenu50Expanded ? "rotate-180" : ""}`}
+                />
+              </button>
+              <div
+                id="menu50-items"
+                className={`space-y-4 ${isMenu50Expanded ? "mt-6" : "hidden"}`}
+              >
                 {content.menus.menu50.items.map((item: any, index: number) => (
                   <div
                     key={index}
@@ -71,7 +125,12 @@ export function MenuComponent({ content }: MenuComponentProps) {
 
             <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-amber-600 to-amber-800"></div>
 
-            <div className="relative">
+            <button
+              type="button"
+              onClick={() => toggleMenu("menu120")}
+              aria-expanded={isMenu120Expanded}
+              className="relative block w-full text-left focus:outline-none"
+            >
               <img
                 src={content.menus.menu120.image || "/luxury-gourmet-meal.png"}
                 alt={content.menus.menu120.title}
@@ -85,14 +144,29 @@ export function MenuComponent({ content }: MenuComponentProps) {
                   <span className="text-amber-200">par personne</span>
                 </div>
               </div>
-            </div>
+            </button>
 
             <CardContent className="p-8">
-              <p className="text-amber-700 mb-2 italic">{content.menus.menu120.description}</p>
+              <p className="text-amber-700 italic">{content.menus.menu120.description}</p>
               {content.menus.menu120.note && (
-                <p className="text-amber-600 text-sm mb-6">{content.menus.menu120.note}</p>
+                <p className="text-amber-600 text-sm mt-2">{content.menus.menu120.note}</p>
               )}
-              <div className="space-y-4">
+              <button
+                type="button"
+                onClick={() => toggleMenu("menu120")}
+                aria-expanded={isMenu120Expanded}
+                aria-controls="menu120-items"
+                className="mt-6 w-full flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-5 py-3 text-amber-800 font-semibold transition-colors hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white"
+              >
+                <span>{isMenu120Expanded ? closeLabel : openLabel}</span>
+                <ChevronDown
+                  className={`w-5 h-5 transition-transform duration-300 ${isMenu120Expanded ? "rotate-180" : ""}`}
+                />
+              </button>
+              <div
+                id="menu120-items"
+                className={`space-y-4 ${isMenu120Expanded ? "mt-6" : "hidden"}`}
+              >
                 {content.menus.menu120.items.map((item: any, index: number) => (
                   <div
                     key={index}
@@ -107,8 +181,8 @@ export function MenuComponent({ content }: MenuComponentProps) {
                     </div>
                   </div>
                 ))}
-             </div>
-           </CardContent>
+              </div>
+            </CardContent>
          </Card>
 
           {/* Cocktail Dînatoire 100€ */}
@@ -120,7 +194,12 @@ export function MenuComponent({ content }: MenuComponentProps) {
 
             <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-amber-500 to-amber-700"></div>
 
-            <div className="relative">
+            <button
+              type="button"
+              onClick={() => toggleMenu("cocktailDinner")}
+              aria-expanded={isCocktailDinnerExpanded}
+              className="relative block w-full text-left focus:outline-none"
+            >
               <img
                 src={content.menus.cocktailDinner.image || "/luxury-fine-dining.jpg"}
                 alt={content.menus.cocktailDinner.title}
@@ -134,14 +213,29 @@ export function MenuComponent({ content }: MenuComponentProps) {
                   <span className="text-amber-200">par personne</span>
                 </div>
               </div>
-            </div>
+            </button>
 
             <CardContent className="p-8">
-              <p className="text-amber-700 mb-2 italic">{content.menus.cocktailDinner.description}</p>
+              <p className="text-amber-700 italic">{content.menus.cocktailDinner.description}</p>
               {content.menus.cocktailDinner.note && (
-                <p className="text-amber-600 text-sm mb-6">{content.menus.cocktailDinner.note}</p>
+                <p className="text-amber-600 text-sm mt-2">{content.menus.cocktailDinner.note}</p>
               )}
-              <div className="space-y-4">
+              <button
+                type="button"
+                onClick={() => toggleMenu("cocktailDinner")}
+                aria-expanded={isCocktailDinnerExpanded}
+                aria-controls="cocktail-dinner-items"
+                className="mt-6 w-full flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-5 py-3 text-amber-800 font-semibold transition-colors hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white"
+              >
+                <span>{isCocktailDinnerExpanded ? closeLabel : openLabel}</span>
+                <ChevronDown
+                  className={`w-5 h-5 transition-transform duration-300 ${isCocktailDinnerExpanded ? "rotate-180" : ""}`}
+                />
+              </button>
+              <div
+                id="cocktail-dinner-items"
+                className={`space-y-4 ${isCocktailDinnerExpanded ? "mt-6" : "hidden"}`}
+              >
                 {content.menus.cocktailDinner.items.map((item: any, index: number) => (
                   <div
                     key={index}
@@ -163,7 +257,12 @@ export function MenuComponent({ content }: MenuComponentProps) {
           {/* Menu de Mariage 250€ */}
           <Card className="group hover:shadow-2xl transition-all duration-700 border-0 bg-white shadow-xl overflow-hidden relative">
             <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-amber-500 to-amber-700"></div>
-            <div className="relative">
+            <button
+              type="button"
+              onClick={() => toggleMenu("wedding")}
+              aria-expanded={isWeddingExpanded}
+              className="relative block w-full text-left focus:outline-none"
+            >
               <img
                 src={content.menus.wedding.image || "/gourmet-dish.png"}
                 alt={content.menus.wedding.title}
@@ -177,14 +276,29 @@ export function MenuComponent({ content }: MenuComponentProps) {
                   <span className="text-amber-200">par personne</span>
                 </div>
               </div>
-            </div>
+            </button>
 
             <CardContent className="p-8">
-              <p className="text-amber-700 mb-2 italic">{content.menus.wedding.description}</p>
+              <p className="text-amber-700 italic">{content.menus.wedding.description}</p>
               {content.menus.wedding.note && (
-                <p className="text-amber-600 text-sm mb-6">{content.menus.wedding.note}</p>
+                <p className="text-amber-600 text-sm mt-2">{content.menus.wedding.note}</p>
               )}
-              <div className="space-y-4">
+              <button
+                type="button"
+                onClick={() => toggleMenu("wedding")}
+                aria-expanded={isWeddingExpanded}
+                aria-controls="wedding-menu-items"
+                className="mt-6 w-full flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-5 py-3 text-amber-800 font-semibold transition-colors hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white"
+              >
+                <span>{isWeddingExpanded ? closeLabel : openLabel}</span>
+                <ChevronDown
+                  className={`w-5 h-5 transition-transform duration-300 ${isWeddingExpanded ? "rotate-180" : ""}`}
+                />
+              </button>
+              <div
+                id="wedding-menu-items"
+                className={`space-y-4 ${isWeddingExpanded ? "mt-6" : "hidden"}`}
+              >
                 {content.menus.wedding.items.map((item: any, index: number) => (
                   <div
                     key={index}
@@ -209,7 +323,12 @@ export function MenuComponent({ content }: MenuComponentProps) {
           {/* Brunch Cocktail */}
           <Card className="group hover:shadow-2xl transition-all duration-700 border-0 bg-white shadow-xl overflow-hidden relative">
             <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-amber-400 to-amber-600"></div>
-            <div className="relative">
+            <button
+              type="button"
+              onClick={() => toggleMenu("brunch")}
+              aria-expanded={isBrunchExpanded}
+              className="relative block w-full text-left focus:outline-none"
+            >
               <img
                 src={content.menus.brunch.image || "/chef-cooking-elegant.jpg"}
                 alt={content.menus.brunch.title}
@@ -223,13 +342,28 @@ export function MenuComponent({ content }: MenuComponentProps) {
                   <span className="text-amber-200">par personne</span>
                 </div>
               </div>
-            </div>
+            </button>
             <CardContent className="p-8">
-              <p className="text-amber-700 mb-2 italic">{content.menus.brunch.description}</p>
+              <p className="text-amber-700 italic">{content.menus.brunch.description}</p>
               {content.menus.brunch.note && (
-                <p className="text-amber-600 text-sm mb-6">{content.menus.brunch.note}</p>
+                <p className="text-amber-600 text-sm mt-2">{content.menus.brunch.note}</p>
               )}
-              <div className="space-y-3">
+              <button
+                type="button"
+                onClick={() => toggleMenu("brunch")}
+                aria-expanded={isBrunchExpanded}
+                aria-controls="brunch-menu-items"
+                className="mt-6 w-full flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-5 py-3 text-amber-800 font-semibold transition-colors hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white"
+              >
+                <span>{isBrunchExpanded ? closeLabel : openLabel}</span>
+                <ChevronDown
+                  className={`w-5 h-5 transition-transform duration-300 ${isBrunchExpanded ? "rotate-180" : ""}`}
+                />
+              </button>
+              <div
+                id="brunch-menu-items"
+                className={`space-y-3 ${isBrunchExpanded ? "mt-6" : "hidden"}`}
+              >
                 {content.menus.brunch.items.map((item: any, index: number) => (
                   <div key={index} className="flex items-start gap-3">
                     <div className="w-2 h-2 rounded-full bg-amber-600 mt-2" />
@@ -246,7 +380,12 @@ export function MenuComponent({ content }: MenuComponentProps) {
           {/* Brunch Traditionnel */}
           <Card className="group hover:shadow-2xl transition-all duration-700 border-0 bg-white shadow-xl overflow-hidden relative">
             <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-amber-400 to-amber-600"></div>
-            <div className="relative">
+            <button
+              type="button"
+              onClick={() => toggleMenu("brunchSimple")}
+              aria-expanded={isBrunchSimpleExpanded}
+              className="relative block w-full text-left focus:outline-none"
+            >
               <img
                 src={content.menus.brunchSimple.image || "/elegant-chef-gourmet.png"}
                 alt={content.menus.brunchSimple.title}
@@ -260,13 +399,28 @@ export function MenuComponent({ content }: MenuComponentProps) {
                   <span className="text-amber-200">par personne</span>
                 </div>
               </div>
-            </div>
+            </button>
             <CardContent className="p-8">
-              <p className="text-amber-700 mb-2 italic">{content.menus.brunchSimple.description}</p>
+              <p className="text-amber-700 italic">{content.menus.brunchSimple.description}</p>
               {content.menus.brunchSimple.note && (
-                <p className="text-amber-600 text-sm mb-6">{content.menus.brunchSimple.note}</p>
+                <p className="text-amber-600 text-sm mt-2">{content.menus.brunchSimple.note}</p>
               )}
-              <div className="space-y-3">
+              <button
+                type="button"
+                onClick={() => toggleMenu("brunchSimple")}
+                aria-expanded={isBrunchSimpleExpanded}
+                aria-controls="brunch-simple-items"
+                className="mt-6 w-full flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-5 py-3 text-amber-800 font-semibold transition-colors hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-white"
+              >
+                <span>{isBrunchSimpleExpanded ? closeLabel : openLabel}</span>
+                <ChevronDown
+                  className={`w-5 h-5 transition-transform duration-300 ${isBrunchSimpleExpanded ? "rotate-180" : ""}`}
+                />
+              </button>
+              <div
+                id="brunch-simple-items"
+                className={`space-y-3 ${isBrunchSimpleExpanded ? "mt-6" : "hidden"}`}
+              >
                 {content.menus.brunchSimple.items.map((item: any, index: number) => (
                   <div key={index} className="flex items-start gap-3">
                     <div className="w-2 h-2 rounded-full bg-amber-600 mt-2" />

@@ -35,6 +35,34 @@ export function BookingForm({ content }: BookingFormProps) {
   const [unavailableDates, setUnavailableDates] = useState<string[]>([])
   const [isLoadingDates, setIsLoadingDates] = useState(true)
   const [dateError, setDateError] = useState("")
+  const isFrench = content?.nav?.home === "Accueil"
+
+  const menusRequiringTwenty = new Set(["menu50", "menu120", "cocktailDinner", "wedding"])
+
+  const formulaOptions = [
+    { value: "brunch", label: `${content.menus.brunch.title} - ${content.menus.brunch.price}` },
+    { value: "brunchSimple", label: `${content.menus.brunchSimple.title} - ${content.menus.brunchSimple.price}` },
+    { value: "menu50", label: `${content.menus.menu50.title} - ${content.menus.menu50.price}` },
+    { value: "menu120", label: `${content.menus.menu120.title} - ${content.menus.menu120.price}` },
+    { value: "wedding", label: `${content.menus.wedding.title} - ${content.menus.wedding.price}` },
+    { value: "cocktailDinner", label: `${content.menus.cocktailDinner.title} - ${content.menus.cocktailDinner.price}` },
+    ...(Array.isArray(content.cocktails?.formulas)
+      ? content.cocktails.formulas.map((formula: any, index: number) => ({
+          value: `cocktail-${index}`,
+          label: `${formula.name} - ${formula.price}`,
+        }))
+      : []),
+    { value: "wineOptions", label: `${content.menus.wineOptions.title} - ${content.menus.wineOptions.price}` },
+  ]
+
+  const formulaPlaceholder = isFrench ? "Sélectionnez votre expérience culinaire" : "Choose your culinary experience"
+  const guestHint = menusRequiringTwenty.has(formData.formula)
+    ? isFrench
+      ? "💡 Ce menu nécessite au minimum 20 convives."
+      : "💡 This menu requires at least 20 guests."
+    : isFrench
+      ? "💡 Indiquez le nombre de convives estimé pour votre événement."
+      : "💡 Enter your estimated guest count for the event."
 
   // Load available dates on component mount
   useEffect(() => {
@@ -92,7 +120,7 @@ export function BookingForm({ content }: BookingFormProps) {
 
     if (selectedDate && !isDateAvailable(selectedDate)) {
       setDateError(
-        content.language === "fr"
+        isFrench
           ? "Cette date n'est pas disponible. Veuillez choisir une autre date."
           : "This date is not available. Please choose another date.",
       )
@@ -114,42 +142,38 @@ export function BookingForm({ content }: BookingFormProps) {
       !formData.guests ||
       !formData.formula
     ) {
-      toast.error(
-        content.language === "fr"
-          ? "Veuillez remplir tous les champs obligatoires."
-          : "Please fill in all required fields.",
-      )
-      return;
+      toast.error(isFrench ? "Veuillez remplir tous les champs obligatoires." : "Please fill in all required fields.")
+      return
     }
 
     // Validate date availability
     if (!isDateAvailable(formData.date)) {
       toast.error(
-        content.language === "fr"
-          ? "La date sélectionnée n'est plus disponible."
-          : "The selected date is no longer available.",
+        isFrench ? "La date sélectionnée n'est plus disponible." : "The selected date is no longer available.",
       )
-      return;
+      return
     }
 
-    // Validate minimum guests for certain formulas
-    const guestCount = Number.parseInt(formData.guests)
-    // Menus now require min 8 guests; brunch remains min 6
-    if (formData.formula.includes("Menu") && guestCount < 8) {
+    const guestCount = Number.parseInt(formData.guests, 10)
+
+    if (Number.isNaN(guestCount) || guestCount <= 0) {
       toast.error(
-        content.language === "fr"
-          ? "Les menus nécessitent un minimum de 8 personnes."
-          : "Menus require a minimum of 8 people.",
+        isFrench ? "Veuillez indiquer un nombre de convives valide." : "Please provide a valid guest count.",
       )
-      return;
+      return
     }
-    if (formData.formula.includes("Brunch") && guestCount < 6) {
+
+    const selectedFormula = formulaOptions.find((option) => option.value === formData.formula)
+    if (!selectedFormula) {
+      toast.error(isFrench ? "Sélection invalide." : "Invalid selection.")
+      return
+    }
+
+    if (menusRequiringTwenty.has(formData.formula) && guestCount < 20) {
       toast.error(
-        content.language === "fr"
-          ? "Le brunch nécessite un minimum de 6 personnes."
-          : "Brunch requires a minimum of 6 people.",
+        isFrench ? "Les menus nécessitent un minimum de 20 convives." : "Menus require a minimum of 20 guests.",
       )
-      return;
+      return
     }
 
     setIsSubmitting(true)
@@ -162,9 +186,9 @@ export function BookingForm({ content }: BookingFormProps) {
         event_date: formData.date,
         location: formData.location,
         guests: guestCount,
-        formula: formData.formula,
+        formula: selectedFormula.label,
         message: formData.message || undefined,
-        language: content.language || "fr",
+        language: isFrench ? "fr" : "en",
       })
       
       const deserializedResult = serializeForClient<CreateReservationResult>(result);
@@ -188,9 +212,7 @@ export function BookingForm({ content }: BookingFormProps) {
       }
     } catch (error) {
       toast.error(
-        content.language === "fr"
-          ? "Une erreur est survenue. Veuillez réessayer."
-          : "An error occurred. Please try again.",
+        isFrench ? "Une erreur est survenue. Veuillez réessayer." : "An error occurred. Please try again.",
       )
     } finally {
       setIsSubmitting(false)
@@ -317,9 +339,7 @@ export function BookingForm({ content }: BookingFormProps) {
                       className="border-2 border-amber-200 focus:border-amber-500 focus:ring-amber-500 rounded-xl py-3 text-lg"
                       placeholder="Nombre de convives"
                     />
-                    <p className="text-sm text-amber-600">
-                      💡 Minimum 6 personnes pour les menus gastronomiques et brunchs
-                    </p>
+                    <p className="text-sm text-amber-600">{guestHint}</p>
                   </div>
                 </div>
 
@@ -342,14 +362,17 @@ export function BookingForm({ content }: BookingFormProps) {
                   <Label htmlFor="formula" className="text-amber-900 font-semibold text-lg">
                     {content.booking.form.formula} *
                   </Label>
-                  <Select onValueChange={(value) => setFormData({ ...formData, formula: value })}>
+                  <Select
+                    value={formData.formula}
+                    onValueChange={(value) => setFormData({ ...formData, formula: value })}
+                  >
                     <SelectTrigger className="border-2 border-amber-200 focus:border-amber-500 focus:ring-amber-500 rounded-xl py-3 text-lg">
-                      <SelectValue placeholder="Sélectionnez votre expérience culinaire" />
+                      <SelectValue placeholder={formulaPlaceholder} />
                     </SelectTrigger>
                     <SelectContent className="rounded-xl">
-                      {content.booking.formulas.map((formula: string, index: number) => (
-                        <SelectItem key={index} value={formula} className="text-lg py-3">
-                          {formula}
+                      {formulaOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value} className="text-lg py-3">
+                          {option.label}
                         </SelectItem>
                       ))}
                     </SelectContent>

@@ -12,6 +12,12 @@ export interface Reservation {
 
   // Event Details
   event_date: string
+  /**
+   * Legacy fields kept for compatibility with existing indexes.
+   * `date` mirrors `event_date`, `time_slot` defaults to "all-day".
+   */
+  date?: string
+  time_slot?: string | null
   location: string
   guests: number
   formula: string
@@ -44,6 +50,7 @@ export type CreateReservationData = {
   email: string;
   phone?: string;
   event_date: string;         // ISO
+  time_slot?: string;         // optional granularity
   location: string;
   guests: number;
   formula: string;

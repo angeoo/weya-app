@@ -12,7 +12,7 @@ import {
 import type { CreateReservationData, Reservation, AdminActionData } from "@/types/reservation"
 import { ObjectId } from "mongodb"
 import { serializeForClient } from "@/utils/mongo-serialize"
-import { ADMIN_EMAIL, RESEND_FROM, fromAddress, debugLog } from "@/lib/config"
+import { ADMIN_EMAIL, ADMIN_EMAILS, RESEND_FROM, fromAddress, debugLog } from "@/lib/config"
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 
@@ -41,6 +41,8 @@ export async function createReservation(data: CreateReservationData) {
 
       // Event Details
       event_date: data.event_date,
+      date: data.event_date,
+      time_slot: data.time_slot ?? "all-day",
       location: data.location,
       guests: data.guests,
       formula: data.formula,
@@ -138,10 +140,10 @@ export async function createReservation(data: CreateReservationData) {
     })
 
     try {
-      debugLog("Sending admin notification", { to: ADMIN_EMAIL, from: RESEND_FROM })
+      debugLog("Sending admin notification", { to: ADMIN_EMAILS, from: RESEND_FROM })
       const result = await resend.emails.send({
         from: fromAddress(),
-        to: [ADMIN_EMAIL],
+        to: ADMIN_EMAILS,
         subject: adminEmailTemplate.subject,
         html: adminEmailTemplate.html,
         replyTo: data.email,

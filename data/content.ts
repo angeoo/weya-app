@@ -42,117 +42,55 @@ export const content = {
       subtitle: "Des menus signature conçus pour sublimer vos moments d'exception",
       brunch: {
         title: "Brunch Cocktail",
-        price: "65€",
+        price: "120€",
         description: "Une expérience brunch complète avec cocktails",
-        note: "Minimum 6 personnes • +25€ à +40€/personne selon options",
-        image: "/images/brunch/brunch-carpaccio.jpg",
+        //note: "+25€ à +40€/personne selon options",
+        image: "/images/brunch/samousa.jpg",
         items: [
-          {
-            name: "Boissons Chaudes",
-            description: "Café, thé, chocolat chaud artisanal",
-          },
-          {
-            name: "Jus Détox & Pressés",
-            description: "Jus frais de fruits et légumes, boissons détoxifiantes",
-          },
-          {
-            name: "Viennoiseries Artisanales",
-            description: "Croissants, pains au chocolat, brioches fraîchement préparés",
-          },
-          {
-            name: "Plateau de Légumes Frais",
-            description: "Sélection de crudités de saison avec sauces maison",
-          },
-          {
-            name: "Partie Sucrée",
-            description: "Desserts gourmands et pâtisseries",
-          },
-          {
-            name: "Partie Chaude",
-            description: "Plats chauds réconfortants du brunch",
-          },
-          {
-            name: "Planche Charcuterie & Fromages",
-            description: "Sélection artisanale de charcuteries et fromages affinés",
-          },
-          {
-            name: "3 Cocktails au Choix",
-            description: "Sélection parmi notre carte de cocktails signature",
-          },
+          { name: "Boissons Chaudes", description: "Café, thé, chocolat chaud artisanal" },
+          { name: "Jus Détox & Pressés", description: "Jus frais de fruits et légumes, boissons détoxifiantes" },
+          { name: "Viennoiseries Artisanales", description: "Croissants, pains au chocolat, brioches fraîchement préparés" },
+          { name: "Plateau de Légumes Frais", description: "Sélection de crudités de saison avec sauces maison" },
+          { name: "Partie Sucrée", description: "Desserts gourmands et pâtisseries" },
+          { name: "Partie Chaude", description: "Plats chauds réconfortants du brunch" },
+          { name: "Planche Charcuterie & Fromages", description: "Sélection artisanale de charcuteries et fromages affinés" },
+          { name: "3 Cocktails au Choix", description: "Sélection parmi notre carte de cocktails signature" },
         ],
       },
       brunchSimple: {
         title: "Brunch Traditionnel",
-        price: "120€",
+        price: "65€",
         description: "L'art du brunch à la française",
-        note: "Minimum 6 personnes",
-        image: "/images/brunch/brunch-tapioca.jpg",
+        image: "/images/brunch/samousa.jpg",
         items: [
-          {
-            name: "Boissons Chaudes",
-            description: "Café de spécialité, thés sélectionnés, chocolat chaud",
-          },
-          {
-            name: "Jus Frais",
-            description: "Jus d'orange pressé, jus de saison",
-          },
-          {
-            name: "Viennoiseries",
-            description: "Assortiment de viennoiseries artisanales",
-          },
-          {
-            name: "Œufs à la Demande",
-            description: "Brouillés, pochés ou en omelette selon vos préférences",
-          },
-          {
-            name: "Charcuterie & Fromages",
-            description: "Plateau de charcuteries et fromages français",
-          },
-          {
-            name: "Fruits Frais",
-            description: "Salade de fruits de saison",
-          },
-          {
-            name: "3 Cocktails au Choix",
-            description: "À sélectionner directement sur notre carte de cocktails",
-          },
+          { name: "Boissons Chaudes", description: "Café de spécialité, thés sélectionnés, chocolat chaud" },
+          { name: "Jus Frais", description: "Jus d'orange pressé, jus de saison" },
+          { name: "Viennoiseries", description: "Assortiment de viennoiseries artisanales" },
+          { name: "Œufs à la Demande", description: "Brouillés, pochés ou en omelette selon vos préférences" },
+          { name: "Charcuterie & Fromages", description: "Plateau de charcuteries et fromages français" },
+          { name: "Fruits Frais", description: "Salade de fruits de saison" },
+          { name: "3 Cocktails au Choix", description: "À sélectionner directement sur notre carte de cocktails" },
         ],
       },
       menu50: {
         title: "Menu Dégustation",
         price: "150€",
         description: "Cocktail d'accueil inclus",
-        image: "/gourmet-plating.jpg",
+        image: "/images/menus/entrecote.jpg",
         items: [
-          {
-            name: "Amuse-bouche",
-            description: "Beignet croustillant de parmesan, coulis de tomate au basilic",
-          },
-          {
-            name: "Entrée",
-            description: "Carpaccio de dorade royale, éclats de boudin noir, huile d'ail confit, piment d'Espelette",
-          },
-          {
-            name: "Plat",
-            description:
-              "Souris d'agneau confite aux herbes, pommes de terre grenailles fondantes, légumes glacés de saison",
-          },
-          {
-            name: "Dessert",
-            description: "Pavlova aux fruits frais, crème légère à la vanille",
-          },
-          {
-            name: "Accord mets & vins (option)",
-            description: "3 verres soigneusement sélectionnés — supplément +60€/personne",
-          },
+          { name: "Amuse-bouche", description: "Beignet croustillant de parmesan, coulis de tomate au basilic" },
+          { name: "Entrée", description: "Carpaccio de dorade royale, éclats de boudin noir, huile d'ail confit, piment d'Espelette" },
+          { name: "Plat", description: "Souris d'agneau confite aux herbes, pommes de terre grenailles fondantes, légumes glacés de saison" },
+          { name: "Dessert", description: "Pavlova aux fruits frais, crème légère à la vanille" },
+          { name: "Accord mets & vins (option)", description: "3 verres soigneusement sélectionnés — supplément +60€/personne" },
         ],
       },
       cocktailDinner: {
         title: "Cocktail Dînatoire",
         price: "100€",
         description: "Sélection élégante en format dînatoire",
-        note: "Minimum 20 personnes",
-        image: "/luxury-fine-dining.jpg",
+        //note: "Minimum 20 personnes",
+        image: "/images/brunch/brunch-cocktail.jpg",
         items: [
           { name: "Boissons", description: "Cocktail maison, mocktails, jus frais" },
           { name: "Bouchées salées", description: "Verrines, canapés, mini brochettes, feuilletés" },
@@ -164,98 +102,37 @@ export const content = {
         price: "220€",
         description: "Un voyage gastronomique en huit temps",
         highlight: true,
-        image: "/luxury-gourmet-meal.png",
+        image: "/images/menus/shrimp.jpg",
         items: [
-          {
-            name: "Accueil",
-            description: "Coupe de Champagne à l'accueil",
-          },
-          {
-            name: "Amuse-bouche",
-            description: "Beignets de parmesan, sauce tomate",
-          },
-          {
-            name: "Entrée 1",
-            description: "Carpaccio de dorade, boudin noir, huile à l'ail, piment d'Espelette",
-          },
-          {
-            name: "Entrée 2",
-            description: "Œuf parfait, crème de champignons, éclats de noisettes & pousses vertes",
-          },
-          {
-            name: "Plat 1",
-            description: "Gambas rôties, risotto de fregola, bisque parfumée",
-          },
-          {
-            name: "Plat 2",
-            description: "Canard rôti, purée de patates douces & jus de viande",
-          },
-          {
-            name: "Dessert 1",
-            description: "Tapioca coco façon crème brûlée",
-          },
-          {
-            name: "Dessert 2",
-            description: "Tarte au citron revisitée, fruits rouges frais",
-          },
-          {
-            name: "Option Accords Mets & Vins",
-            description: "5 verres soigneusement sélectionnés — supplément +100€/personne",
-          },
+          { name: "Accueil", description: "Coupe de Champagne à l'accueil" },
+          { name: "Amuse-bouche", description: "Beignets de parmesan, sauce tomate" },
+          { name: "Entrée 1", description: "Carpaccio de dorade, boudin noir, huile à l'ail, piment d'Espelette" },
+          { name: "Entrée 2", description: "Œuf parfait, crème de champignons, éclats de noisettes & pousses vertes" },
+          { name: "Plat 1", description: "Gambas rôties, risotto de fregola, bisque parfumée" },
+          { name: "Plat 2", description: "Canard rôti, purée de patates douces & jus de viande" },
+          { name: "Dessert 1", description: "Tapioca coco façon crème brûlée" },
+          { name: "Dessert 2", description: "Tarte au citron revisitée, fruits rouges frais" },
+          { name: "Accords Mets & Vins (option)", description: "5 verres soigneusement sélectionnés — supplément +100€/personne" },
         ],
       },
       wedding: {
         title: "Menu de Mariage",
         price: "250€",
         description: "Signature gastronomique pour célébrer votre union",
-        note: "Selon sélection et nombre de services",
-        image: "/gourmet-dish.png",
+        //note: "Selon sélection et nombre de services",
+        image: "/images/menus/carpaccio.jpg",
         items: [
-          {
-            name: "Mise en bouche",
-            description: "Éclat de thon rouge mariné au sésame noir, gel de mangue & coriandre fraîche",
-          },
-          {
-            name: "Mise en bouche",
-            description: "Velouté glacé de petits pois, espuma de coco & huile de truffe blanche",
-          },
-          {
-            name: "Entrée",
-            description: "Ceviche de daurade royale, perles de grenade & note de yuzu",
-          },
-          {
-            name: "Entrée",
-            description: "Carpaccio de betterave chioggia, chèvre frais crémeux & crumble de noisette caramélisée",
-          },
-          {
-            name: "Plat",
-            description: "Filet de volaille fermière, sauce miso-gingembre, déclinaison de légumes de saison",
-          },
-          {
-            name: "Plat",
-            description: "Pavé de bar rôti, purée de patate douce au lait de coco & émulsion citronnelle",
-          },
-          {
-            name: "Fromages",
-            description: "Sélection affinée : comté 24 mois, brie truffé & bleu d'Auvergne",
-          },
-          {
-            name: "Fromages",
-            description: "Pain aux noix, fruits secs & chutney de figues",
-          },
-          {
-            name: "Dessert",
-            description:
-              "Wedding cake aérien : génoise légère, crème mascarpone à la vanille de Madagascar, fruits rouges frais",
-          },
-          {
-            name: "Dessert",
-            description: "Mini pavlovas aux fruits exotiques",
-          },
-          {
-            name: "Dessert",
-            description: "Sorbet basilic-citron en rafraîchissement",
-          },
+          { name: "Mise en bouche", description: "Éclat de thon rouge mariné au sésame noir, gel de mangue & coriandre fraîche" },
+          { name: "Mise en bouche", description: "Velouté glacé de petits pois, espuma de coco & huile de truffe blanche" },
+          { name: "Entrée", description: "Ceviche de daurade royale, perles de grenade & note de yuzu" },
+          { name: "Entrée", description: "Carpaccio de betterave chioggia, chèvre frais crémeux & crumble de noisette caramélisée" },
+          { name: "Plat", description: "Filet de volaille fermière, sauce miso-gingembre, déclinaison de légumes de saison" },
+          { name: "Plat", description: "Pavé de bar rôti, purée de patate douce au lait de coco & émulsion citronnelle" },
+          { name: "Fromages", description: "Sélection affinée : comté 24 mois, brie truffé & bleu d'Auvergne" },
+          { name: "Fromages", description: "Pain aux noix, fruits secs & chutney de figues" },
+          { name: "Dessert", description: "Wedding cake aérien : génoise légère, crème mascarpone à la vanille de Madagascar, fruits rouges frais" },
+          { name: "Dessert", description: "Mini pavlovas aux fruits exotiques" },
+          { name: "Dessert", description: "Sorbet basilic-citron en rafraîchissement" },
         ],
       },
       wineOptions: {
@@ -275,7 +152,7 @@ export const content = {
           description: "2 cocktails + 1 mocktail pour une expérience équilibrée",
           duration: "2h",
           price: "50€",
-          image: "/images/cocktails/cocktail-assortment.jpg",
+          image: "/images/cocktails/cocktail-passion.jpg",
         },
         {
           name: "Formule Plaisir",
@@ -283,21 +160,21 @@ export const content = {
           duration: "2h30",
           price: "80€",
           popular: true,
-          image: "/images/cocktails/cocktail-rose.jpg",
+          image: "/images/cocktails/cocktail-rouge.jpg",
         },
         {
           name: "Formule Premium",
           description: "4 cocktails + 2 mocktails pour une expérience complète",
           duration: "4h",
           price: "150€",
-          image: "/images/cocktails/cocktail-passion.jpg",
+          image: "/images/cocktails/cocktail-agrumes.jpg",
         },
         {
           name: "Sans Alcool",
           description: "Mocktails créatifs et softs illimités pour tous les goûts",
           duration: "2h",
           price: "60€",
-          image: "/images/cocktails/cocktail-agrumes.jpg",
+          image: "/images/cocktails/cocktail-hibiscus.jpg",
         },
       ],
     },
@@ -379,8 +256,8 @@ export const content = {
         title: "Cocktail Brunch",
         price: "€65",
         description: "A complete brunch experience with cocktails",
-        note: "Minimum 6 people • +€25 to +€40/person depending on options",
-        image: "/images/brunch/brunch-carpaccio.jpg",
+        //note: "+€25 to +€40/person depending on options",
+        image: "/images/brunch/samousa.jpg",
         items: [
           {
             name: "Hot Beverages",
@@ -420,8 +297,7 @@ export const content = {
         title: "Traditional Brunch",
         price: "€120",
         description: "The art of French brunch",
-        note: "Minimum 6 people",
-        image: "/images/brunch/brunch-tapioca.jpg",
+        image: "/images/brunch/samousa.jpg",
         items: [
           {
             name: "Hot Beverages",
@@ -457,7 +333,7 @@ export const content = {
         title: "Tasting Menu",
         price: "€150",
         description: "Welcome cocktail included",
-        image: "/gourmet-plating.jpg",
+        image: "/images/menus/entrecote.jpg",
         items: [
           {
             name: "Amuse-bouche",
@@ -485,8 +361,8 @@ export const content = {
         title: "Cocktail Dinner",
         price: "€100",
         description: "Elegant dinner-style cocktail selection",
-        note: "Minimum 20 people",
-        image: "/luxury-fine-dining.jpg",
+        //note: "Minimum 20 people",
+        image: "/images/brunch/brunch-cocktail.jpg",
         items: [
           { name: "Drinks", description: "House cocktail, mocktails, fresh juices" },
           { name: "Savory bites", description: "Verrines, canapés, mini skewers, puff pastries" },
@@ -498,7 +374,7 @@ export const content = {
         price: "€220",
         description: "An eight-course gastronomic journey",
         highlight: true,
-        image: "/luxury-gourmet-meal.png",
+        image: "/images/menus/shrimp.jpg",
         items: [
           {
             name: "Welcome",
@@ -543,7 +419,7 @@ export const content = {
         price: "€250",
         description: "Gastronomic signature to celebrate your union",
         note: "Depending on selection and number of courses",
-        image: "/gourmet-dish.png",
+        image: "/images/menus/carpaccio.jpg",
         items: [
           {
             name: "Appetizer",
@@ -609,7 +485,7 @@ export const content = {
           description: "2 cocktails + 1 mocktail for a balanced experience",
           duration: "2h",
           price: "€50",
-          image: "/images/cocktails/cocktail-assortment.jpg",
+          image: "/images/cocktails/cocktail-passion.jpg",
         },
         {
           name: "Pleasure Formula",
@@ -617,21 +493,21 @@ export const content = {
           duration: "2h30",
           price: "€80",
           popular: true,
-          image: "/images/cocktails/cocktail-rose.jpg",
+          image: "/images/cocktails/cocktail-rouge.jpg",
         },
         {
           name: "Premium Formula",
           description: "4 cocktails + 2 mocktails for a complete experience",
           duration: "4h",
           price: "€150",
-          image: "/images/cocktails/cocktail-passion.jpg",
+          image: "/images/cocktails/cocktail-agrumes.jpg",
         },
         {
           name: "Alcohol-free",
           description: "Creative mocktails and softs unlimited for all tastes",
           duration: "2h",
           price: "€60",
-          image: "/images/cocktails/cocktail-agrumes.jpg",
+          image: "/images/cocktails/cocktail-hibiscus.jpg",
         },
       ],
     },
