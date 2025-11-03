@@ -19,7 +19,7 @@ export const content = {
       title: "L'Excellence Culinaire",
       subtitle: "Une Passion, Un Art, Une Expérience",
       story:
-        "Depuis tout petit, j'avais un rêve : devenir styliste et modèle. Un rêve que j'ai commencé à toucher du doigt... jusqu'au jour où la vie m'a appelé ailleurs. En 2010, à seulement 16 ans, j'ai fait le choix de mettre mes ambitions entre parenthèses pour prendre soin de mes parents. C'est à ce moment là que j'ai découvert une autre passion : la cuisine.",
+        "Depuis toute petite, j'avais un rêve : devenir styliste et mannequin. Un rêve que j'avais commencé à toucher du doigt... jusqu'au jour où la vie m'a appelée ailleurs.\n\nEn 2010, à seulement 16 ans, j'ai fait le choix fort de mettre mes ambitions entre parenthèses pour prendre soin de mes parents. C'est à ce moment-là que j'ai découvert une autre passion : la cuisine.\n\nJe voulais m'inscrire dans une école culinaire, mais il n'y avait plus de place. Je me suis alors tournée vers le service en salle, tout en poursuivant un apprentissage sur le terrain.\n\nJ'ai ensuite décroché mon premier CDI et travaillé dans différentes maisons. La cuisine continuait à m'appeler... mais je manquais de temps pour m'y consacrer pleinement.",
       values: [
         {
           title: "Raffinement",
@@ -172,7 +172,7 @@ export const content = {
         {
           name: "Sans Alcool",
           description: "Mocktails créatifs et softs illimités pour tous les goûts",
-          duration: "2h",
+          duration: "3h",
           price: "60€",
           image: "/images/cocktails/cocktail-hibiscus.jpg",
         },
@@ -232,7 +232,7 @@ export const content = {
       title: "Culinary Excellence",
       subtitle: "A Passion, An Art, An Experience",
       story:
-        "Since I was little, I had a dream: to become a stylist and model. A dream I started to touch... until the day life called me elsewhere. In 2010, at only 16, I chose to put my ambitions on hold to take care of my parents. That's when I discovered another passion: cooking.",
+        "Since I was very young, I had a dream: to become a stylist and model. A dream I had started to grasp... until the day life called me elsewhere.\n\nIn 2010, at just 16, I made the brave choice to put my ambitions on hold to care for my parents. That's when I discovered another passion: cooking.\n\nI wanted to enroll in a culinary school, but there were no spaces left. So I turned to front-of-house service while continuing to learn on the job.\n\nI then landed my first permanent position and worked in different establishments. The kitchen kept calling me... but I lacked the time to devote myself to it fully.",
       values: [
         {
           title: "Refinement",
@@ -505,7 +505,7 @@ export const content = {
         {
           name: "Alcohol-free",
           description: "Creative mocktails and softs unlimited for all tastes",
-          duration: "2h",
+          duration: "3h",
           price: "€60",
           image: "/images/cocktails/cocktail-hibiscus.jpg",
         },

@@ -31,6 +31,8 @@ export const pendingReservationTemplate = (props: EmailTemplateProps, language: 
       greeting: `Bonjour ${props.name},`,
       message:
         "Nous avons bien reçu votre demande de réservation. Notre équipe va examiner votre demande et vous contactera sous 24h pour confirmation.",
+      payment_notice:
+        "Pour confirmer votre réservation, merci de régler 50% du montant via PayPal à l'adresse <strong>sarahweya@yahoo.fr</strong>.",
       details: "Détails de votre réservation :",
       date: "Date",
       location: "Lieu",
@@ -50,6 +52,8 @@ export const pendingReservationTemplate = (props: EmailTemplateProps, language: 
       greeting: `Hello ${props.name},`,
       message:
         "We have received your reservation request. Our team will review your request and contact you within 24h for confirmation.",
+      payment_notice:
+        "To confirm your booking, please pay 50% of the total via PayPal to <strong>sarahweya@yahoo.fr</strong>.",
       details: "Your reservation details:",
       date: "Date",
       location: "Location",
@@ -95,6 +99,7 @@ export const pendingReservationTemplate = (props: EmailTemplateProps, language: 
             <div class="content">
               <p>${t.greeting}</p>
               <p>${t.message}</p>
+              <p>${t.payment_notice}</p>
               
               <h3>${t.details}</h3>
               <div class="details">
