@@ -1,23 +1,22 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
-import { Globe } from "lucide-react"
+import { useLanguage } from "@/components/LanguageProvider"
 
-interface LanguageToggleProps {
-  currentLanguage: "fr" | "en"
-  onToggle: () => void
-}
+export function LanguageToggle({ light = false }: { light?: boolean }) {
+  const { lang, toggle } = useLanguage()
+  const active = light ? "text-ivory" : "text-espresso"
+  const inactive = light ? "text-ivory/60" : "text-stone"
 
-export function LanguageToggle({ currentLanguage, onToggle }: LanguageToggleProps) {
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={onToggle}
-      className="border-amber-600/30 text-amber-700 hover:bg-amber-50 hover:border-amber-600 transition-all duration-300 bg-transparent"
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={lang === "fr" ? "Switch to English" : "Passer en français"}
+      className="text-xs tracking-[0.2em] uppercase transition-colors"
     >
-      <Globe className="w-4 h-4 mr-2" />
-      {currentLanguage === "fr" ? "FR" : "EN"}
-    </Button>
+      <span className={lang === "fr" ? active : inactive}>FR</span>
+      <span className={`mx-1.5 ${inactive}`}>/</span>
+      <span className={lang === "en" ? active : inactive}>EN</span>
+    </button>
   )
 }

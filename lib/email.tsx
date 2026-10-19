@@ -1,13 +1,19 @@
+import "server-only"
+import { content as siteContent } from "@/data/content"
+import { C, SANS, SERIF, FONTS_HREF, esc, escMultiline, siteUrl, formatDate, formatPrice } from "@/lib/brand"
+
 interface EmailTemplateProps {
   name: string
   email: string
+  phone?: string
   event_date: string
   location: string
   guests: number
   formula: string
   message?: string
   reservation_id: string
-  confirmation_token: string
+  /** Plain admin link token, only used by the admin notification. */
+  admin_token?: string
   total_price: number
 }
 
@@ -23,408 +29,440 @@ interface CancellationEmailProps extends EmailTemplateProps {
   cancellation_reason?: string
 }
 
+/* ------------------------------------------------------------------ */
+/* Shared layout — mirrors the site identity (white & beige, serif)   */
+/* Email-safe: table layout + inline styles, web fonts with fallbacks */
+/* ------------------------------------------------------------------ */
+
+const eyebrow = (text: string) =>
+  `<p style="margin:0 0 14px;font-family:${SANS};font-size:11px;letter-spacing:3px;text-transform:uppercase;color:${C.bronze};">${text}</p>`
+
+const heading = (text: string) =>
+  `<h1 style="margin:0;font-family:${SERIF};font-size:32px;line-height:1.2;font-weight:400;color:${C.espresso};">${text}</h1>
+   <div style="width:48px;height:1px;background:${C.taupe};margin:22px 0 0;line-height:1px;font-size:1px;">&nbsp;</div>`
+
+const paragraph = (html: string) =>
+  `<p style="margin:22px 0 0;font-family:${SANS};font-size:15px;line-height:1.7;color:${C.stone};">${html}</p>`
+
+const sectionTitle = (text: string) =>
+  `<p style="margin:36px 0 12px;font-family:${SANS};font-size:11px;letter-spacing:3px;text-transform:uppercase;color:${C.bronze};">${text}</p>`
+
+/** Two-column label / value rows separated by hairlines. Values must already be escaped. */
+const detailsTable = (rows: [string, string][]) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-top:1px solid ${C.sand};">
+    ${rows
+      .map(
+        ([label, value]) => `<tr>
+      <td valign="top" style="padding:13px 16px 13px 0;border-bottom:1px solid ${C.sand};width:34%;font-family:${SANS};font-size:12px;letter-spacing:1px;text-transform:uppercase;color:${C.bronze};">${label}</td>
+      <td valign="top" style="padding:13px 0;border-bottom:1px solid ${C.sand};font-family:${SANS};font-size:15px;line-height:1.5;color:${C.espresso};">${value}</td>
+    </tr>`,
+      )
+      .join("")}
+  </table>`
+
+const highlight = (label: string, value: string, note?: string) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px;background:${C.cream};">
+    <tr><td style="padding:24px 28px;">
+      <p style="margin:0;font-family:${SANS};font-size:11px;letter-spacing:3px;text-transform:uppercase;color:${C.bronze};">${label}</p>
+      <p style="margin:8px 0 0;font-family:${SERIF};font-size:30px;line-height:1.2;font-variant-numeric:lining-nums;color:${C.espresso};">${value}</p>
+      ${note ? `<p style="margin:8px 0 0;font-family:${SANS};font-size:13px;line-height:1.6;color:${C.stone};">${note}</p>` : ""}
+    </td></tr>
+  </table>`
+
+const button = (href: string, label: string, variant: "solid" | "outline" = "solid") => {
+  const solid = variant === "solid"
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="display:inline-table;margin:6px;">
+    <tr><td style="background:${solid ? C.espresso : C.ivory};border:1px solid ${C.espresso};">
+      <a href="${href}" style="display:inline-block;padding:15px 30px;font-family:${SANS};font-size:12px;letter-spacing:3px;text-transform:uppercase;text-decoration:none;color:${solid ? C.ivory : C.espresso};">${label}</a>
+    </td></tr>
+  </table>`
+}
+
+const numberedSteps = (steps: string[]) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+    ${steps
+      .map(
+        (step, i) => `<tr>
+      <td valign="top" style="width:44px;padding:8px 0;font-family:${SERIF};font-size:24px;line-height:1;color:${C.bronze};">${String(i + 1).padStart(2, "0")}</td>
+      <td valign="top" style="padding:10px 0;font-family:${SANS};font-size:15px;line-height:1.6;color:${C.stone};">${step}</td>
+    </tr>`,
+      )
+      .join("")}
+  </table>`
+
+const layout = ({
+  language,
+  preheader,
+  body,
+  footerNote,
+}: {
+  language: "fr" | "en"
+  preheader: string
+  body: string
+  footerNote?: string
+}) => {
+  const contact = siteContent[language].contact
+  const tagline = siteContent[language].footer.tagline
+  return `<!DOCTYPE html>
+<html lang="${language}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light only">
+    <link href="${FONTS_HREF}" rel="stylesheet">
+    <title>Weya Privé</title>
+  </head>
+  <body style="margin:0;padding:0;background:${C.cream};">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${preheader}</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.cream};">
+      <tr><td align="center" style="padding:32px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:${C.ivory};">
+          <tr><td align="center" style="padding:36px 32px 30px;border-bottom:1px solid ${C.sand};">
+            <a href="${siteUrl()}" style="text-decoration:none;font-family:${SERIF};font-size:22px;letter-spacing:7px;text-transform:uppercase;color:${C.espresso};">Weya Privé</a>
+          </td></tr>
+          <tr><td style="padding:44px 40px 48px;">
+            ${body}
+          </td></tr>
+        </table>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;">
+          <tr><td align="center" style="padding:28px 24px 8px;font-family:${SANS};font-size:12px;line-height:1.8;color:${C.stone};">
+            ${footerNote ? `${footerNote}<br/>` : ""}
+            <a href="mailto:${contact.email}" style="color:${C.bronze};text-decoration:none;">${contact.email}</a>
+            &nbsp;·&nbsp;
+            <a href="tel:${contact.phone.replace(/\s/g, "")}" style="color:${C.bronze};text-decoration:none;">${contact.phone}</a>
+            &nbsp;·&nbsp;
+            <a href="${contact.instagramUrl}" style="color:${C.bronze};text-decoration:none;">Instagram ${contact.instagram}</a><br/>
+            ${tagline}
+          </td></tr>
+        </table>
+      </td></tr>
+    </table>
+  </body>
+</html>`
+}
+
+/* ------------------------------------------------------------------ */
+/* Client — request received                                          */
+/* ------------------------------------------------------------------ */
+
 export const pendingReservationTemplate = (props: EmailTemplateProps, language: "fr" | "en") => {
-  const content = {
+  const copy = {
     fr: {
-      subject: "Demande de réservation reçue - Weya Privée",
-      title: "Demande de réservation reçue",
-      greeting: `Bonjour ${props.name},`,
+      subject: "Votre demande de réservation · Weya Privé",
+      preheader: "Nous avons bien reçu votre demande. Réponse sous 24 h.",
+      eyebrow: "Demande reçue",
+      title: `Merci, ${esc(props.name)}`,
       message:
-        "Nous avons bien reçu votre demande de réservation. Notre équipe va examiner votre demande et vous contactera sous 24h pour confirmation.",
-      payment_notice:
-        "Pour confirmer votre réservation, merci de régler 50% du montant via PayPal à l'adresse <strong>sarahweya@yahoo.fr</strong>.",
-      details: "Détails de votre réservation :",
+        "Nous avons bien reçu votre demande de réservation. La cheffe l'étudie et revient vers vous <strong>sous 24 h</strong> pour la confirmer ou l'ajuster avec vous.",
+      details: "Votre demande",
       date: "Date",
       location: "Lieu",
-      guests: "Invités",
-      formula: "Formule",
+      guests: "Convives",
+      formula: "Expérience",
+      message_label: "Votre message",
       total: "Total estimé",
-      status: "Statut : En attente de confirmation",
-      next_steps: "Prochaines étapes :",
-      step1: "• Notre chef examinera votre demande",
-      step2: "• Vous recevrez un email de confirmation ou de modification sous 24h",
-      step3: "• En cas de confirmation, nous vous contacterons pour finaliser les détails",
-      footer: "Merci pour votre confiance,<br/>L'équipe Weya Privé",
+      totalNote: "Montant indicatif, confirmé avec vous selon le menu final.",
+      quote: "Sur devis",
+      quoteNote: "Nous revenons vers vous avec un devis personnalisé.",
+      payment:
+        "Pour confirmer votre réservation, un acompte de 50 % du montant vous sera demandé, à régler par PayPal à l'adresse <strong>sarahweya@yahoo.fr</strong>.",
+      next: "Prochaines étapes",
+      steps: [
+        "La cheffe étudie votre demande et vos préférences.",
+        "Vous recevez une confirmation, ou une proposition d'ajustement, sous 24 h.",
+        "Nous finalisons ensemble le menu et les derniers détails.",
+      ],
+      cta: "Découvrir nos expériences",
+      signature: "Avec gourmandise,<br/>L'équipe Weya Privé",
+      footerNote: "Une question ? Répondez simplement à cet email.",
     },
     en: {
-      subject: "Reservation request received - Weya Privée",
-      title: "Reservation request received",
-      greeting: `Hello ${props.name},`,
+      subject: "Your booking request · Weya Privé",
+      preheader: "We have received your request. Reply within 24 hours.",
+      eyebrow: "Request received",
+      title: `Thank you, ${esc(props.name)}`,
       message:
-        "We have received your reservation request. Our team will review your request and contact you within 24h for confirmation.",
-      payment_notice:
-        "To confirm your booking, please pay 50% of the total via PayPal to <strong>sarahweya@yahoo.fr</strong>.",
-      details: "Your reservation details:",
+        "We have received your booking request. The chef is reviewing it and will get back to you <strong>within 24 hours</strong> to confirm or adjust it with you.",
+      details: "Your request",
       date: "Date",
       location: "Location",
       guests: "Guests",
-      formula: "Formula",
+      formula: "Experience",
+      message_label: "Your message",
       total: "Estimated total",
-      status: "Status: Pending confirmation",
-      next_steps: "Next steps:",
-      step1: "• Our chef will review your request",
-      step2: "• You will receive a confirmation or modification email within 24h",
-      step3: "• Upon confirmation, we will contact you to finalize details",
-      footer: "Thank you for your trust,<br/>The Weya Privé team",
+      totalNote: "Indicative amount, confirmed with you based on the final menu.",
+      quote: "On quotation",
+      quoteNote: "We will get back to you with a personalised quote.",
+      payment:
+        "To confirm your booking, a 50% deposit will be requested, payable via PayPal to <strong>sarahweya@yahoo.fr</strong>.",
+      next: "Next steps",
+      steps: [
+        "The chef reviews your request and preferences.",
+        "You receive a confirmation, or a suggested adjustment, within 24 hours.",
+        "Together we finalise the menu and the last details.",
+      ],
+      cta: "Discover our experiences",
+      signature: "With warm regards,<br/>The Weya Privé team",
+      footerNote: "A question? Simply reply to this email.",
     },
   }
+  const t = copy[language]
 
-  const t = content[language]
+  const rows: [string, string][] = [
+    [t.formula, esc(props.formula)],
+    [t.date, formatDate(props.event_date, language)],
+    [t.guests, esc(props.guests)],
+    [t.location, esc(props.location)],
+  ]
+  if (props.message) rows.push([t.message_label, escMultiline(props.message)])
+
+  const body = `
+    ${eyebrow(t.eyebrow)}
+    ${heading(t.title)}
+    ${paragraph(t.message)}
+    ${sectionTitle(t.details)}
+    ${detailsTable(rows)}
+    ${
+      props.total_price > 0
+        ? highlight(t.total, formatPrice(props.total_price, language), t.totalNote)
+        : highlight(t.total, t.quote, t.quoteNote)
+    }
+    ${paragraph(t.payment)}
+    ${sectionTitle(t.next)}
+    ${numberedSteps(t.steps)}
+    <div style="margin-top:36px;text-align:center;">${button(`${siteUrl()}/experiences`, t.cta, "outline")}</div>
+    ${paragraph(t.signature)}
+  `
 
   return {
     subject: t.subject,
-    html: `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="utf-8">
-          <style>
-            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-            .header { background: linear-gradient(135deg, #d97706, #b45309); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-            .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
-            .details { background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #d97706; }
-            .detail-row { margin: 10px 0; }
-            .label { font-weight: bold; color: #d97706; }
-            .status { background: #fef3c7; padding: 10px; border-radius: 5px; text-align: center; font-weight: bold; color: #92400e; }
-            .next-steps { background: #eff6ff; padding: 20px; border-radius: 8px; margin: 20px 0; }
-            .total-price { background: #f0fdf4; padding: 15px; border-radius: 8px; text-align: center; margin: 15px 0; border: 2px solid #22c55e; }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <h1>${t.title}</h1>
-            </div>
-            <div class="content">
-              <p>${t.greeting}</p>
-              <p>${t.message}</p>
-              <p>${t.payment_notice}</p>
-              
-              <h3>${t.details}</h3>
-              <div class="details">
-                <div class="detail-row"><span class="label">${t.date}:</span> ${new Date(props.event_date).toLocaleDateString(language === "fr" ? "fr-FR" : "en-US")}</div>
-                <div class="detail-row"><span class="label">${t.location}:</span> ${props.location}</div>
-                <div class="detail-row"><span class="label">${t.guests}:</span> ${props.guests}</div>
-                <div class="detail-row"><span class="label">${t.formula}:</span> ${props.formula}</div>
-                ${props.message ? `<div class="detail-row"><span class="label">Message:</span> ${props.message}</div>` : ""}
-              </div>
-              
-              <div class="total-price">
-                <h3 style="margin: 0; color: #16a34a;">${t.total}: ${props.total_price}€</h3>
-              </div>
-              
-              <div class="status">${t.status}</div>
-              
-              <div class="next-steps">
-                <h4>${t.next_steps}</h4>
-                <p>${t.step1}</p>
-                <p>${t.step2}</p>
-                <p>${t.step3}</p>
-              </div>
-              
-              <p style="margin-top: 30px;">${t.footer}</p>
-            </div>
-          </div>
-        </body>
-      </html>
-    `,
+    html: layout({ language, preheader: t.preheader, body, footerNote: t.footerNote }),
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Admin — new request to process                                     */
+/* ------------------------------------------------------------------ */
 
 export const adminNotificationTemplate = (props: AdminEmailProps) => {
-  const baseUrl =
-    process.env.NEXT_PUBLIC_BASE_URL ||
-    process.env.APP_BASE_URL ||
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "");
-  const confirmUrl = `${baseUrl}/api/reservations/confirm?token=${props.confirmation_token}`
-  const cancelUrl = `${baseUrl}/api/reservations/cancel?token=${props.confirmation_token}`
+  const baseUrl = siteUrl()
+  const token = encodeURIComponent(props.admin_token ?? "")
+  const confirmUrl = `${baseUrl}/api/reservations/confirm?token=${token}`
+  const cancelUrl = `${baseUrl}/api/reservations/cancel?token=${token}`
+  const priceLabel = props.total_price > 0 ? formatPrice(props.total_price, "fr") : "Sur devis"
+
+  const rows: [string, string][] = [
+    ["Client", esc(props.name)],
+    ["Email", `<a href="mailto:${esc(props.email)}" style="color:${C.espresso};">${esc(props.email)}</a>`],
+  ]
+  if (props.phone)
+    rows.push([
+      "Téléphone",
+      `<a href="tel:${esc(props.phone.replace(/\s/g, ""))}" style="color:${C.espresso};">${esc(props.phone)}</a>`,
+    ])
+  rows.push(
+    ["Expérience", esc(props.formula)],
+    ["Date", formatDate(props.event_date, "fr")],
+    ["Convives", esc(props.guests)],
+    ["Lieu", esc(props.location)],
+  )
+  if (props.message) rows.push(["Message", escMultiline(props.message)])
+
+  const stats = props.user_stats
+  const isReturning = stats ? stats.total_reservations > 1 : false
+  const statsBlock = stats
+    ? `${sectionTitle(isReturning ? "Client fidèle" : "Nouveau client")}
+       ${detailsTable([
+         ["Demandes", esc(stats.total_reservations)],
+         ["Montant cumulé", formatPrice(stats.total_spent, "fr")],
+         ["Demandes récentes", esc(stats.recent_reservations)],
+       ])}`
+    : ""
+
+  const body = `
+    ${eyebrow("Nouvelle demande de réservation")}
+    ${heading(`${esc(props.name)}`)}
+    ${paragraph(`${esc(props.formula)}<br/>${formatDate(props.event_date, "fr")} · ${esc(props.guests)} convives`)}
+    ${highlight("Total estimé", priceLabel)}
+    ${sectionTitle("Détails")}
+    ${detailsTable(rows)}
+    ${statsBlock}
+    <div style="margin-top:40px;text-align:center;">
+      ${button(confirmUrl, "Confirmer", "solid")}
+      ${button(cancelUrl, "Annuler", "outline")}
+    </div>
+    <p style="margin:20px 0 0;text-align:center;font-family:${SANS};font-size:13px;line-height:1.6;color:${C.stone};">
+      Le client reçoit automatiquement un email de confirmation ou d'annulation.<br/>
+      Répondez à cet email pour écrire directement au client.
+    </p>
+    <p style="margin:24px 0 0;text-align:center;font-family:${SANS};font-size:11px;letter-spacing:1px;color:${C.stone};">Réf. ${esc(props.reservation_id)}</p>
+  `
 
   return {
-    subject: `🔔 Nouvelle réservation à traiter - ${props.name} (${props.total_price}€)`,
-    html: `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="utf-8">
-          <style>
-            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-            .container { max-width: 700px; margin: 0 auto; padding: 20px; }
-            .header { background: linear-gradient(135deg, #dc2626, #b91c1c); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-            .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
-            .details { background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #dc2626; }
-            .user-stats { background: #f0f9ff; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #3b82f6; }
-            .detail-row { margin: 10px 0; }
-            .label { font-weight: bold; color: #dc2626; }
-            .user-label { font-weight: bold; color: #3b82f6; }
-            .actions { text-align: center; margin: 30px 0; }
-            .btn { display: inline-block; padding: 15px 30px; margin: 0 10px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px; }
-            .btn-confirm { background: #10b981; color: white; }
-            .btn-cancel { background: #ef4444; color: white; }
-            .btn:hover { opacity: 0.9; }
-            .total-highlight { background: #f0fdf4; padding: 15px; border-radius: 8px; text-align: center; margin: 15px 0; border: 2px solid #22c55e; }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <h1>🔔 Nouvelle Réservation à Traiter</h1>
-            </div>
-            <div class="content">
-              <p><strong>Une nouvelle demande de réservation nécessite votre attention.</strong></p>
-              
-              <div class="details">
-                <h3>📋 Détails de la Réservation</h3>
-                <div class="detail-row"><span class="label">Client:</span> ${props.name}</div>
-                <div class="detail-row"><span class="label">Email:</span> ${props.email}</div>
-                <div class="detail-row"><span class="label">Date:</span> ${new Date(props.event_date).toLocaleDateString("fr-FR")}</div>
-                <div class="detail-row"><span class="label">Lieu:</span> ${props.location}</div>
-                <div class="detail-row"><span class="label">Invités:</span> ${props.guests}</div>
-                <div class="detail-row"><span class="label">Formule:</span> ${props.formula}</div>
-                ${props.message ? `<div class="detail-row"><span class="label">Message:</span> ${props.message}</div>` : ""}
-                <div class="detail-row"><span class="label">ID:</span> ${props.reservation_id}</div>
-              </div>
-              
-              <div class="total-highlight">
-                <h3 style="margin: 0; color: #16a34a;">💰 Total: ${props.total_price}€</h3>
-              </div>
-              
-              ${
-                props.user_stats
-                  ? `
-              <div class="user-stats">
-                <h3>👤 Historique Client</h3>
-                <div class="detail-row"><span class="user-label">Réservations totales:</span> ${props.user_stats.total_reservations}</div>
-                <div class="detail-row"><span class="user-label">Montant total dépensé:</span> ${props.user_stats.total_spent}€</div>
-                <div class="detail-row"><span class="user-label">Réservations récentes:</span> ${props.user_stats.recent_reservations}</div>
-                ${props.user_stats.total_reservations > 0 ? '<div style="color: #16a34a; font-weight: bold;">✅ Client fidèle</div>' : '<div style="color: #f59e0b; font-weight: bold;">🆕 Nouveau client</div>'}
-              </div>
-              `
-                  : ""
-              }
-              
-              <div class="actions">
-                <a href="${confirmUrl}" class="btn btn-confirm">✅ Confirmer la Réservation</a>
-                <a href="${cancelUrl}" class="btn btn-cancel">❌ Annuler la Réservation</a>
-              </div>
-              
-              <p style="font-size: 14px; color: #666; text-align: center;">
-                Cliquez sur l'un des boutons ci-dessus pour traiter cette réservation.<br/>
-                Le client recevra automatiquement un email de confirmation ou d'annulation.
-              </p>
-            </div>
-          </div>
-        </body>
-      </html>
-    `,
+    subject: `Nouvelle demande · ${props.name} · ${new Date(props.event_date).toLocaleDateString("fr-FR", { timeZone: "UTC" })} (${priceLabel})`,
+    html: layout({ language: "fr", preheader: `${esc(props.formula)} · ${esc(props.guests)} convives`, body }),
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Client — reservation confirmed                                     */
+/* ------------------------------------------------------------------ */
 
 export const confirmationTemplate = (props: EmailTemplateProps, language: "fr" | "en") => {
-  const content = {
+  const copy = {
     fr: {
-      subject: "✅ Réservation confirmée - Weya Privé",
-      title: "Réservation Confirmée ✅",
-      greeting: `Bonjour ${props.name},`,
+      subject: "Votre réservation est confirmée · Weya Privé",
+      preheader: "Bonne nouvelle : votre expérience Weya Privé est confirmée.",
+      eyebrow: "Réservation confirmée",
+      title: `C'est confirmé, ${esc(props.name)}`,
       message:
-        "Excellente nouvelle ! Votre réservation a été confirmée. Nous avons hâte de vous offrir une expérience culinaire exceptionnelle.",
-      details: "Détails de votre réservation confirmée :",
+        "Excellente nouvelle ! Votre réservation est confirmée. Nous avons hâte de vous faire vivre une expérience culinaire d'exception.",
+      details: "Votre réservation",
+      date: "Date",
+      location: "Lieu",
+      guests: "Convives",
+      formula: "Expérience",
       total: "Total confirmé",
-      nextSteps: "Prochaines étapes :",
-      step1: "• Nous vous contacterons 48h avant l'événement pour finaliser les détails",
-      step2: "• Assurez-vous que votre cuisine soit accessible et équipée",
-      step3: "• Préparez la liste des allergies et préférences alimentaires",
-      step4: "• Un acompte de 30% pourra être demandé pour confirmer définitivement",
-      contact: "Pour toute question, contactez-nous :",
-      footer: "À bientôt pour cette expérience gastronomique !<br/>L'équipe Weya Privé",
+      quote: "Sur devis",
+      next: "Prochaines étapes",
+      steps: [
+        "Nous vous contactons 48 h avant l'événement pour finaliser les détails.",
+        "Assurez-vous que votre cuisine soit accessible et équipée.",
+        "Préparez la liste des allergies et préférences alimentaires de vos invités.",
+        "Si ce n'est pas déjà fait, réglez l'acompte de 50 % par PayPal à l'adresse <strong>sarahweya@yahoo.fr</strong> pour confirmer définitivement.",
+      ],
+      contact: "Une question d'ici là ? Répondez à cet email ou appelez-nous au",
+      signature: "À très bientôt pour cette expérience gastronomique,<br/>L'équipe Weya Privé",
     },
     en: {
-      subject: "✅ Reservation confirmed - Weya Privé",
-      title: "Reservation Confirmed ✅",
-      greeting: `Hello ${props.name},`,
+      subject: "Your booking is confirmed · Weya Privé",
+      preheader: "Good news: your Weya Privé experience is confirmed.",
+      eyebrow: "Booking confirmed",
+      title: `It's confirmed, ${esc(props.name)}`,
       message:
-        "Great news! Your reservation has been confirmed. We look forward to offering you an exceptional culinary experience.",
-      details: "Your confirmed reservation details:",
+        "Great news! Your booking is confirmed. We look forward to offering you an exceptional culinary experience.",
+      details: "Your booking",
+      date: "Date",
+      location: "Location",
+      guests: "Guests",
+      formula: "Experience",
       total: "Confirmed total",
-      nextSteps: "Next steps:",
-      step1: "• We will contact you 48h before the event to finalize details",
-      step2: "• Make sure your kitchen is accessible and equipped",
-      step3: "• Prepare the list of allergies and dietary preferences",
-      step4: "• A 30% deposit may be requested to definitively confirm",
-      contact: "For any questions, contact us:",
-      footer: "Looking forward to this gastronomic experience!<br/>The Weya Privé team",
+      quote: "On quotation",
+      next: "Next steps",
+      steps: [
+        "We will contact you 48 hours before the event to finalise the details.",
+        "Make sure your kitchen is accessible and equipped.",
+        "Prepare the list of your guests' allergies and dietary preferences.",
+        "If not already done, pay the 50% deposit via PayPal to <strong>sarahweya@yahoo.fr</strong> to definitively confirm.",
+      ],
+      contact: "Any question in the meantime? Reply to this email or call us on",
+      signature: "Looking forward to this gastronomic experience,<br/>The Weya Privé team",
     },
   }
+  const t = copy[language]
+  const phone = siteContent[language].contact.phone
 
-  const t = content[language]
+  const body = `
+    ${eyebrow(t.eyebrow)}
+    ${heading(t.title)}
+    ${paragraph(t.message)}
+    ${sectionTitle(t.details)}
+    ${detailsTable([
+      [t.formula, esc(props.formula)],
+      [t.date, formatDate(props.event_date, language)],
+      [t.guests, esc(props.guests)],
+      [t.location, esc(props.location)],
+    ])}
+    ${highlight(t.total, props.total_price > 0 ? formatPrice(props.total_price, language) : t.quote)}
+    ${sectionTitle(t.next)}
+    ${numberedSteps(t.steps)}
+    ${paragraph(`${t.contact} <a href="tel:${phone.replace(/\s/g, "")}" style="color:${C.espresso};white-space:nowrap;">${phone}</a>.`)}
+    ${paragraph(t.signature)}
+  `
 
   return {
     subject: t.subject,
-    html: `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="utf-8">
-          <style>
-            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-            .header { background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-            .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
-            .details { background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #10b981; }
-            .detail-row { margin: 10px 0; }
-            .label { font-weight: bold; color: #10b981; }
-            .status { background: #d1fae5; padding: 10px; border-radius: 5px; text-align: center; font-weight: bold; color: #065f46; }
-            .next-steps { background: #eff6ff; padding: 20px; border-radius: 8px; margin: 20px 0; }
-            .contact-info { background: #fef3c7; padding: 15px; border-radius: 5px; margin: 20px 0; }
-            .total-confirmed { background: #f0fdf4; padding: 15px; border-radius: 8px; text-align: center; margin: 15px 0; border: 2px solid #22c55e; }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <h1>${t.title}</h1>
-            </div>
-            <div class="content">
-              <p>${t.greeting}</p>
-              <p>${t.message}</p>
-              
-              <h3>${t.details}</h3>
-              <div class="details">
-                <div class="detail-row"><span class="label">Date:</span> ${new Date(props.event_date).toLocaleDateString(language === "fr" ? "fr-FR" : "en-US")}</div>
-                <div class="detail-row"><span class="label">${language === "fr" ? "Lieu" : "Location"}:</span> ${props.location}</div>
-                <div class="detail-row"><span class="label">${language === "fr" ? "Invités" : "Guests"}:</span> ${props.guests}</div>
-                <div class="detail-row"><span class="label">${language === "fr" ? "Formule" : "Formula"}:</span> ${props.formula}</div>
-              </div>
-              
-              <div class="total-confirmed">
-                <h3 style="margin: 0; color: #16a34a;">${t.total}: ${props.total_price}€</h3>
-              </div>
-              
-              <div class="status">Statut : Confirmée ✅</div>
-              
-              <div class="next-steps">
-                <h4>${t.nextSteps}</h4>
-                <p>${t.step1}</p>
-                <p>${t.step2}</p>
-                <p>${t.step3}</p>
-                <p>${t.step4}</p>
-              </div>
-              
-              <div class="contact-info">
-                <h4>${t.contact}</h4>
-                <p>📧 sarahweya@yahoo.fr</p>
-                <p>📱 06 52 40 49 69</p>
-              </div>
-              
-              <p style="margin-top: 30px;">${t.footer}</p>
-            </div>
-          </div>
-        </body>
-      </html>
-    `,
+    html: layout({ language, preheader: t.preheader, body }),
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* Client — reservation cancelled                                     */
+/* ------------------------------------------------------------------ */
+
 export const cancellationTemplate = (props: CancellationEmailProps, language: "fr" | "en") => {
-  const content = {
+  const copy = {
     fr: {
-      subject: "❌ Réservation annulée - Weya Privé",
-      title: "Réservation Annulée",
-      greeting: `Bonjour ${props.name},`,
-      message: "Nous sommes désolés de vous informer que votre réservation a été annulée.",
-      details: "Détails de la réservation annulée :",
-      reason: "Raison de l'annulation",
-      alternative: "Nous vous invitons à :",
-      alt1: "• Choisir une autre date disponible",
-      alt2: "• Modifier votre demande selon nos disponibilités",
-      alt3: "• Nous contacter pour discuter d'alternatives",
-      contact: "Pour reprogrammer ou discuter, contactez-nous :",
-      footer: "Nous espérons pouvoir vous accueillir prochainement,<br/>L'équipe Weya Privé",
+      subject: "Réservation annulée · Weya Privé",
+      preheader: "Nous ne pourrons malheureusement pas honorer votre réservation.",
+      eyebrow: "Réservation annulée",
+      title: `Nous sommes désolés, ${esc(props.name)}`,
+      message:
+        "Nous ne pourrons malheureusement pas honorer votre réservation. Nous serions ravis de vous proposer une autre date ou une alternative.",
+      details: "Réservation concernée",
+      date: "Date",
+      location: "Lieu",
+      guests: "Convives",
+      formula: "Expérience",
+      reason: "Motif",
+      alternatives: "Nous vous proposons de",
+      steps: [
+        "Choisir une autre date disponible.",
+        "Ajuster votre demande selon nos disponibilités.",
+        "Nous contacter pour en discuter ensemble.",
+      ],
+      cta: "Faire une nouvelle demande",
+      signature: "Nous espérons vous accueillir très bientôt,<br/>L'équipe Weya Privé",
+      footerNote: "Pour reprogrammer, répondez simplement à cet email.",
     },
     en: {
-      subject: "❌ Reservation cancelled - Weya Privé",
-      title: "Reservation Cancelled",
-      greeting: `Hello ${props.name},`,
-      message: "We are sorry to inform you that your reservation has been cancelled.",
-      details: "Cancelled reservation details:",
-      reason: "Cancellation reason",
-      alternative: "We invite you to:",
-      alt1: "• Choose another available date",
-      alt2: "• Modify your request according to our availability",
-      alt3: "• Contact us to discuss alternatives",
-      contact: "To reschedule or discuss, contact us:",
-      footer: "We hope to welcome you soon,<br/>The Weya Privé team",
+      subject: "Booking cancelled · Weya Privé",
+      preheader: "Unfortunately we are unable to honour your booking.",
+      eyebrow: "Booking cancelled",
+      title: `We are sorry, ${esc(props.name)}`,
+      message:
+        "Unfortunately we are unable to honour your booking. We would be delighted to offer you another date or an alternative.",
+      details: "Booking concerned",
+      date: "Date",
+      location: "Location",
+      guests: "Guests",
+      formula: "Experience",
+      reason: "Reason",
+      alternatives: "We suggest you",
+      steps: [
+        "Choose another available date.",
+        "Adjust your request to our availability.",
+        "Contact us to discuss it together.",
+      ],
+      cta: "Make a new request",
+      signature: "We hope to welcome you very soon,<br/>The Weya Privé team",
+      footerNote: "To reschedule, simply reply to this email.",
     },
   }
+  const t = copy[language]
 
-  const t = content[language]
+  const rows: [string, string][] = [
+    [t.formula, esc(props.formula)],
+    [t.date, formatDate(props.event_date, language)],
+    [t.guests, esc(props.guests)],
+    [t.location, esc(props.location)],
+  ]
+  if (props.cancellation_reason) rows.push([t.reason, escMultiline(props.cancellation_reason)])
+
+  const body = `
+    ${eyebrow(t.eyebrow)}
+    ${heading(t.title)}
+    ${paragraph(t.message)}
+    ${sectionTitle(t.details)}
+    ${detailsTable(rows)}
+    ${sectionTitle(t.alternatives)}
+    ${numberedSteps(t.steps)}
+    <div style="margin-top:36px;text-align:center;">${button(`${siteUrl()}/reservation`, t.cta, "solid")}</div>
+    ${paragraph(t.signature)}
+  `
 
   return {
     subject: t.subject,
-    html: `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="utf-8">
-          <style>
-            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-            .header { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-            .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
-            .details { background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #ef4444; }
-            .detail-row { margin: 10px 0; }
-            .label { font-weight: bold; color: #ef4444; }
-            .reason { background: #fef2f2; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #f87171; }
-            .alternatives { background: #f0f9ff; padding: 20px; border-radius: 8px; margin: 20px 0; }
-            .contact-info { background: #fef3c7; padding: 15px; border-radius: 5px; margin: 20px 0; }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <h1>${t.title}</h1>
-            </div>
-            <div class="content">
-              <p>${t.greeting}</p>
-              <p>${t.message}</p>
-              
-              <h3>${t.details}</h3>
-              <div class="details">
-                <div class="detail-row"><span class="label">Date:</span> ${new Date(props.event_date).toLocaleDateString(language === "fr" ? "fr-FR" : "en-US")}</div>
-                <div class="detail-row"><span class="label">${language === "fr" ? "Lieu" : "Location"}:</span> ${props.location}</div>
-                <div class="detail-row"><span class="label">${language === "fr" ? "Invités" : "Guests"}:</span> ${props.guests}</div>
-                <div class="detail-row"><span class="label">${language === "fr" ? "Formule" : "Formula"}:</span> ${props.formula}</div>
-              </div>
-              
-              ${
-                props.cancellation_reason
-                  ? `
-              <div class="reason">
-                <h4>${t.reason}:</h4>
-                <p>${props.cancellation_reason}</p>
-              </div>
-              `
-                  : ""
-              }
-              
-              <div class="alternatives">
-                <h4>${t.alternative}</h4>
-                <p>${t.alt1}</p>
-                <p>${t.alt2}</p>
-                <p>${t.alt3}</p>
-              </div>
-              
-              <div class="contact-info">
-                <h4>${t.contact}</h4>
-                <p>📧 sarahweya@yahoo.fr</p>
-                <p>📱 06 52 40 49 69</p>
-              </div>
-              
-              <p style="margin-top: 30px;">${t.footer}</p>
-            </div>
-          </div>
-        </body>
-      </html>
-    `,
+    html: layout({ language, preheader: t.preheader, body, footerNote: t.footerNote }),
   }
 }

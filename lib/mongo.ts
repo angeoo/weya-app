@@ -1,10 +1,5 @@
+import "server-only"
 import { MongoClient, Db } from "mongodb";
-
-const uri = process.env.MONGODB_URI!;
-const dbName = process.env.MONGODB_DB!;
-
-if (!uri) throw new Error("Missing MONGODB_URI");
-if (!dbName) throw new Error("Missing MONGODB_DB");
 
 declare global {
   // eslint-disable-next-line no-var
@@ -15,6 +10,12 @@ declare global {
 
 export async function getDb(): Promise<Db> {
   if (global._mongoDb) return global._mongoDb;
+
+  // Checked lazily so pages that import server actions still render without a DB configured
+  const uri = process.env.MONGODB_URI;
+  const dbName = process.env.MONGODB_DB;
+  if (!uri) throw new Error("Missing MONGODB_URI");
+  if (!dbName) throw new Error("Missing MONGODB_DB");
 
   const client = global._mongoClient ?? new MongoClient(uri);
   if (!global._mongoClient) {
@@ -27,7 +28,7 @@ export async function getDb(): Promise<Db> {
       throw err;
     }
     global._mongoClient = client;
-    
+
   }
   const db = client.db(dbName);
   global._mongoDb = db;

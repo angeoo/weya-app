@@ -1,3 +1,4 @@
+import "server-only"
 import { getDb } from "./mongo"
 import type { User, CreateUserData } from "@/types/user"
 import { ObjectId } from "mongodb"
@@ -6,29 +7,11 @@ export async function findOrCreateUser(userData: CreateUserData): Promise<User> 
   const db = await getDb()
 
   // Try to find existing user by email
-  let user = await db.collection("users").findOne({ email: userData.email })
+  const user = await db.collection("users").findOne({ email: userData.email })
 
   if (user) {
-    // Update user info if name or phone changed
-    const updates: Partial<User> = {
-      updated_at: new Date(),
-    }
-
-    if (user.name !== userData.name) {
-      updates.name = userData.name
-    }
-
-    if (userData.phone && user.phone !== userData.phone) {
-      updates.phone = userData.phone
-    }
-
-
-    if (Object.keys(updates).length > 1) {
-      // More than just updated_at
-      await db.collection("users").updateOne({ _id: user._id }, { $set: updates })
-      user = { ...user, ...updates }
-    }
-
+    // The booking form is unauthenticated: anyone can type any email address. Never overwrite an
+    // existing profile from it; the details submitted are kept on the reservation itself.
     return user as User
   }
 

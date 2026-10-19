@@ -1,461 +1,190 @@
 "use server"
 
-import { Resend } from "resend"
+// Every export of a "use server" module is a public endpoint callable from any browser.
+// Keep this file limited to what the public booking form needs; admin actions live in
+// lib/reservation-admin.ts behind token-protected API routes.
+
+import { headers } from "next/headers"
 import { getDb } from "@/lib/mongo"
 import { findOrCreateUser, updateUserStats } from "@/lib/user-service"
-import {
-  pendingReservationTemplate,
-  adminNotificationTemplate,
-  confirmationTemplate,
-  cancellationTemplate,
-} from "@/lib/email"
-import type { CreateReservationData, Reservation, AdminActionData } from "@/types/reservation"
-import { ObjectId } from "mongodb"
-import { serializeForClient } from "@/utils/mongo-serialize"
-import { ADMIN_EMAIL, ADMIN_EMAILS, RESEND_FROM, fromAddress, debugLog } from "@/lib/config"
+import { pendingReservationTemplate, adminNotificationTemplate } from "@/lib/email"
+import { sendEmail } from "@/lib/mailer"
+import { generateToken, hashToken, getClientIp, rateLimit } from "@/lib/security"
+import { reservationInputSchema } from "@/lib/validation"
+import { getOffers, offerLabel, estimateTotal } from "@/lib/offers"
+import { content } from "@/data/content"
+import { ADMIN_EMAIL, ADMIN_EMAILS } from "@/lib/config"
+import type { CreateReservationData, CreateReservationResult, Reservation } from "@/types/reservation"
 
-const resend = new Resend(process.env.RESEND_API_KEY)
+const ACTIVE_STATUSES = ["pending", "confirmed", "completed"]
 
-export async function createReservation(data: CreateReservationData) {
+const messages = {
+  fr: {
+    success: "Votre demande de réservation a été envoyée avec succès ! Vous recevrez une réponse sous 24 h.",
+    invalid: "Certaines informations sont invalides. Merci de vérifier le formulaire.",
+    minGuests: (n: number) => `Cette formule nécessite au minimum ${n} convives.`,
+    dateTaken: "Cette date est déjà réservée. Merci de choisir une autre date ou de nous contacter.",
+    tooMany: "Trop de demandes envoyées. Merci de réessayer plus tard ou de nous contacter directement.",
+    generic: "Une erreur est survenue. Veuillez réessayer.",
+  },
+  en: {
+    success: "Your booking request has been sent! You will receive a reply within 24 hours.",
+    invalid: "Some information is invalid. Please check the form.",
+    minGuests: (n: number) => `This package requires at least ${n} guests.`,
+    dateTaken: "This date is already booked. Please choose another date or contact us.",
+    tooMany: "Too many requests sent. Please try again later or contact us directly.",
+    generic: "An error occurred. Please try again.",
+  },
+}
+
+export async function createReservation(input: CreateReservationData): Promise<CreateReservationResult> {
+  const lang = input?.language === "en" ? "en" : "fr"
+  const m = messages[lang]
+
+  // 1. Validate and normalise everything coming from the browser
+  const parsed = reservationInputSchema.safeParse(input)
+  if (!parsed.success) {
+    return { success: false, message: m.invalid }
+  }
+  const data = parsed.data
+
+  // 2. Honeypot: bots fill the hidden field. Pretend success so they don't adapt.
+  if (data.website) {
+    return { success: true, message: m.success }
+  }
+
+  // 3. Resolve the offer from the trusted catalogue (prices are never taken from the client)
+  const offer = getOffers(content[lang]).find((o) => o.slug === data.formula)
+  if (!offer) {
+    return { success: false, message: m.invalid }
+  }
+  const withOption = data.withOption && !!offer.option
+  if (data.guests < offer.minGuests) {
+    return { success: false, message: m.minGuests(offer.minGuests) }
+  }
+
   try {
-    debugLog("createReservation:start", { email: data.email, name: data.name, guests: data.guests })
-    // Find or create user
-    const user = await findOrCreateUser({
-      email: data.email,
-      name: data.name,
-      phone: data.phone,
-    });
-    debugLog("createReservation:user", { userId: user._id?.toString(), email: user.email })
+    // 4. Rate limiting: per IP and per email address
+    const ip = getClientIp(await headers())
+    const allowed =
+      (await rateLimit("reservation:ip", ip, 5, 60 * 60)) &&
+      (await rateLimit("reservation:email", data.email, 3, 24 * 60 * 60))
+    if (!allowed) {
+      return { success: false, message: m.tooMany }
+    }
 
-    // Calculate total price based on formula and guests
-    const totalPrice = calculatePrice(data.formula, data.guests);
+    const db = await getDb()
+    const reservations = db.collection<Omit<Reservation, "_id">>("reservations")
 
-    // Create reservation object
+    // 5. One event per day (also enforced by the partial unique index date_1_time_slot_1_active)
+    const taken = await reservations.findOne(
+      { event_date: data.event_date, status: { $in: ACTIVE_STATUSES as Reservation["status"][] } },
+      { projection: { _id: 1 } },
+    )
+    if (taken) {
+      return { success: false, message: m.dateTaken }
+    }
+
+    const user = await findOrCreateUser({ email: data.email, name: data.name, phone: data.phone })
+    const totalPrice = estimateTotal(offer, withOption, data.guests)
+    const formula = offerLabel(offer, withOption)
+    const adminToken = generateToken()
+    const now = new Date()
+
     const reservation: Omit<Reservation, "_id"> = {
-      // User Reference
       user_id: user._id!.toString(),
       user_email: user.email,
-      // Duplicate details for convenience/emails
       name: data.name,
       email: data.email,
-
-      // Event Details
+      phone: data.phone,
       event_date: data.event_date,
       date: data.event_date,
-      time_slot: data.time_slot ?? "all-day",
+      time_slot: "all-day",
       location: data.location,
       guests: data.guests,
-      formula: data.formula,
+      formula,
+      formula_slug: offer.slug,
+      with_option: withOption,
       message: data.message,
-
-      // Reservation Management
       status: "pending",
-      confirmation_token: new ObjectId().toString(),
-
-      // Pricing
+      admin_token_hash: hashToken(adminToken),
       total_price: totalPrice,
       currency: "EUR",
-
-      // Metadata
-      language: data.language,
+      language: lang,
       source: "website",
-      created_at: new Date(),
-      updated_at: new Date(),
-    };
-
-    // Insert reservation into MongoDB
-    const db = await getDb();
-    debugLog("createReservation:inserting")
-    const result = await db.collection("reservations").insertOne(reservation);
-    debugLog("createReservation:inserted", { insertedId: result.insertedId?.toString?.() })
-
-    if (!result.insertedId) {
-      console.error("Database error: Failed to insert reservation");
-      return { success: false, message: "Erreur lors de la création de la réservation" };
+      created_at: now,
+      updated_at: now,
     }
 
-    const insertedReservation = { ...reservation, _id: result.insertedId.toString() }
+    const result = await reservations.insertOne(reservation)
+    const reservationId = result.insertedId.toString()
 
-    // Update user stats on creation (counts this pending reservation)
     await updateUserStats(user._id!.toString(), totalPrice, true)
-    debugLog("createReservation:userStatsUpdated", { userId: user._id?.toString(), totalPrice })
 
-    // Send confirmation email to client
-    const clientEmailTemplate = pendingReservationTemplate(
-      {
-        name: data.name,
-        email: data.email,
-        event_date: data.event_date,
-        location: data.location,
-        guests: data.guests,
-        formula: data.formula,
-        message: data.message,
-        reservation_id: insertedReservation._id,
-        confirmation_token: reservation.confirmation_token,
-        total_price: totalPrice,
-      },
-      data.language,
-    )
-
-    try {
-      debugLog("Sending pending email to client", { to: data.email, from: RESEND_FROM })
-      const result = await resend.emails.send({
-        from: fromAddress(),
-        to: [data.email],
-        subject: clientEmailTemplate.subject,
-        html: clientEmailTemplate.html,
-        replyTo: ADMIN_EMAIL,
-      })
-      debugLog("Client email sent", result)
-    } catch (err) {
-      debugLog("Client email failed", err)
-    }
-
-    // Send notification email to admin with user history
-    const userReservations = await db
-      .collection("reservations")
-      .find({ user_email: data.email })
-      .sort({ created_at: -1 })
-      .limit(5)
-      .toArray()
-    debugLog("createReservation:fetchedUserReservations", { count: userReservations.length })
-
-    const adminEmailTemplate = adminNotificationTemplate({
+    // 6. Emails (failures are logged, the request itself is saved either way)
+    const emailProps = {
       name: data.name,
       email: data.email,
+      phone: data.phone,
       event_date: data.event_date,
       location: data.location,
       guests: data.guests,
-      formula: data.formula,
+      formula,
       message: data.message,
-      reservation_id: insertedReservation._id,
-      confirmation_token: reservation.confirmation_token,
+      reservation_id: reservationId,
+      admin_token: adminToken,
       total_price: totalPrice,
+    }
+
+    const clientEmail = pendingReservationTemplate({ ...emailProps, admin_token: undefined }, lang)
+    await sendEmail({
+      to: [data.email],
+      subject: clientEmail.subject,
+      html: clientEmail.html,
+      replyTo: ADMIN_EMAIL,
+      tag: "pending",
+    })
+
+    const recentCount = await reservations.countDocuments({ user_email: data.email })
+    const adminEmail = adminNotificationTemplate({
+      ...emailProps,
       user_stats: {
-        // Reflect the increment we just applied
         total_reservations: (user.total_reservations ?? 0) + 1,
         total_spent: (user.total_spent ?? 0) + totalPrice,
-        recent_reservations: userReservations.length,
+        recent_reservations: recentCount,
       },
     })
+    await sendEmail({
+      to: ADMIN_EMAILS,
+      subject: adminEmail.subject,
+      html: adminEmail.html,
+      replyTo: data.email,
+      tag: "admin-notification",
+    })
 
-    try {
-      debugLog("Sending admin notification", { to: ADMIN_EMAILS, from: RESEND_FROM })
-      const result = await resend.emails.send({
-        from: fromAddress(),
-        to: ADMIN_EMAILS,
-        subject: adminEmailTemplate.subject,
-        html: adminEmailTemplate.html,
-        replyTo: data.email,
-      })
-      debugLog("Admin email sent", result)
-    } catch (err) {
-      debugLog("Admin email failed", err)
-    }
-
-    const response = serializeForClient({
-      success: true,
-      reservation_id: insertedReservation._id,
-      user_id: user._id?.toString(),
-      message:
-        data.language === "fr"
-          ? "Votre demande de réservation a été envoyée avec succès ! Vous recevrez une confirmation sous 24h."
-          : "Your reservation request has been sent successfully! You will receive confirmation within 24h.",
-    });
-    debugLog("createReservation:success", response)
-    return response
+    // Only a message goes back to the browser: no ids, no user data
+    return { success: true, message: m.success }
   } catch (error) {
-    console.error("[actions] Error creating reservation", error)
-    return {
-      success: false,
-      message:
-        data.language === "fr"
-          ? "Une erreur est survenue. Veuillez réessayer."
-          : "An error occurred. Please try again.",
+    // Unique index race: someone booked the same date between the check and the insert
+    if ((error as { code?: number })?.code === 11000) {
+      return { success: false, message: m.dateTaken }
     }
+    console.error("[reservations] create failed", error instanceof Error ? error.message : error)
+    return { success: false, message: m.generic }
   }
 }
 
-export async function confirmReservation(data: AdminActionData) {
-  try {
-    debugLog("confirmReservation:start", { reservation_id: data.reservation_id, token: data.confirmation_token })
-    const db = await getDb()
-
-    // Find reservation
-    const match = data.reservation_id
-      ? { _id: new ObjectId(data.reservation_id), status: "pending" }
-      : { confirmation_token: data.confirmation_token, status: "pending" };
-
-    const reservation = await db.collection("reservations").findOne(match)
-
-    if (!reservation) {
-      return { success: false, message: "Réservation non trouvée ou déjà traitée" }
-    }
-
-    // Update reservation status
-    const updateResult = await db.collection("reservations").updateOne(
-      data.reservation_id
-        ? { _id: new ObjectId(data.reservation_id) }
-        : { confirmation_token: data.confirmation_token },
-      {
-        $set: {
-          status: "confirmed",
-          confirmed_at: new Date(),
-          confirmed_by: "admin",
-          admin_notes: data.admin_notes,
-          updated_at: new Date(),
-        },
-      },
-    )
-
-    if (updateResult.modifiedCount === 0) {
-      return { success: false, message: "Erreur lors de la confirmation" }
-    }
-
-    // Stats were incremented at creation; do not increment again here
-
-    // Send confirmation email to client
-    const emailTemplate = confirmationTemplate(
-      {
-        name: reservation.name,
-        email: reservation.email,
-        event_date: reservation.event_date,
-        location: reservation.location,
-        guests: reservation.guests,
-        formula: reservation.formula,
-        message: reservation.message,
-        reservation_id: reservation._id.toString(),
-        confirmation_token: reservation.confirmation_token,
-        total_price: reservation.total_price,
-      },
-      reservation.language as "fr" | "en",
-    )
-
-    try {
-      debugLog("Sending confirmation email to client", { to: reservation.email, from: RESEND_FROM })
-      const sent = await resend.emails.send({
-        from: fromAddress(),
-        to: [reservation.email],
-        subject: emailTemplate.subject,
-        html: emailTemplate.html,
-        replyTo: ADMIN_EMAIL,
-      })
-      debugLog("Confirmation email sent", sent)
-    } catch (err) {
-      debugLog("Confirmation email failed", err)
-    }
-
-    const response = serializeForClient({
-      success: true,
-      message: "Réservation confirmée avec succès",
-      reservation: { ...reservation, status: "confirmed" },
-    });
-    debugLog("confirmReservation:success", { id: reservation._id?.toString?.() })
-    return response
-  } catch (error) {
-    console.error("Error confirming reservation:", error)
-    return { success: false, message: "Erreur serveur" }
-  }
-}
-
-export async function cancelReservation(data: AdminActionData) {
-  try {
-    debugLog("cancelReservation:start", { reservation_id: data.reservation_id, token: data.confirmation_token })
-    const db = await getDb()
-
-    // Find reservation
-    const match = data.reservation_id
-      ? { _id: new ObjectId(data.reservation_id), status: "pending" }
-      : { confirmation_token: data.confirmation_token, status: "pending" };
-    const reservation = await db.collection("reservations").findOne(match)
-
-    if (!reservation) {
-      return { success: false, message: "Réservation non trouvée ou déjà traitée" }
-    }
-
-    // Update reservation status
-    const updateResult = await db.collection("reservations").updateOne(
-      data.reservation_id
-        ? { _id: new ObjectId(data.reservation_id) }
-        : { confirmation_token: data.confirmation_token },
-      {
-        $set: {
-          status: "cancelled",
-          cancelled_at: new Date(),
-          cancelled_by: "admin",
-          cancellation_reason: data.cancellation_reason,
-          admin_notes: data.admin_notes,
-          updated_at: new Date(),
-        },
-      },
-    )
-
-    if (updateResult.modifiedCount === 0) {
-      return { success: false, message: "Erreur lors de l'annulation" }
-    }
-
-    // Reverse user stats since we incremented them at creation
-    await updateUserStats(reservation.user_id, reservation.total_price, false)
-
-    // Send cancellation email to client
-    const emailTemplate = cancellationTemplate(
-      {
-        name: reservation.name,
-        email: reservation.email,
-        event_date: reservation.event_date,
-        location: reservation.location,
-        guests: reservation.guests,
-        formula: reservation.formula,
-        message: reservation.message,
-        reservation_id: reservation._id.toString(),
-        confirmation_token: reservation.confirmation_token,
-        total_price: reservation.total_price,
-        cancellation_reason: data.cancellation_reason,
-      },
-      reservation.language as "fr" | "en",
-    )
-
-    try {
-      debugLog("Sending cancellation email to client", { to: reservation.email, from: RESEND_FROM })
-      const sent = await resend.emails.send({
-        from: fromAddress(),
-        to: [reservation.email],
-        subject: emailTemplate.subject,
-        html: emailTemplate.html,
-        replyTo: ADMIN_EMAIL,
-      })
-      debugLog("Cancellation email sent", sent)
-    } catch (err) {
-      debugLog("Cancellation email failed", err)
-    }
-
-    const response = serializeForClient({
-      success: true,
-      message: "Réservation annulée avec succès",
-      reservation: { ...reservation, status: "cancelled" },
-    });
-    debugLog("cancelReservation:success", { id: reservation._id?.toString?.() })
-    return response
-  } catch (error) {
-    console.error("Error cancelling reservation:", error)
-    return { success: false, message: "Erreur serveur" }
-  }
-}
-
+/** Dates already taken (one event per day). Returns dates only, never reservation details. */
 export async function getAvailableDates() {
   try {
-    // Get all confirmed reservations from MongoDB
     const db = await getDb()
-    const reservations = await db
-      .collection("reservations")
-      .find({
-        status: "confirmed",
-        event_date: { $gte: new Date().toISOString().split("T")[0] },
-      })
-      .project({ event_date: 1, guests: 1 })
-      .toArray()
-
-    // Calculate unavailable dates (assuming max capacity per day)
-    const MAX_GUESTS_PER_DAY = 50 // Adjust based on chef's capacity
-    const unavailableDates = new Set<string>()
-
-    // Group by date and sum guests
-    const dateGuestCount: Record<string, number> = {}
-    reservations.forEach((reservation) => {
-      const date = reservation.event_date
-      dateGuestCount[date] = (dateGuestCount[date] || 0) + reservation.guests
+    const dates: string[] = await db.collection("reservations").distinct("event_date", {
+      status: { $in: ACTIVE_STATUSES },
+      event_date: { $gte: new Date().toISOString().split("T")[0] },
     })
-
-    // Mark dates as unavailable if they exceed capacity
-    Object.entries(dateGuestCount).forEach(([date, totalGuests]) => {
-      if (totalGuests >= MAX_GUESTS_PER_DAY) {
-        unavailableDates.add(date)
-      }
-    })
-
-    return {
-      success: true,
-      unavailableDates: Array.from(unavailableDates),
-      dateGuestCount,
-    }
+    return { success: true, unavailableDates: dates }
   } catch (error) {
-    console.error("Error getting available dates:", error)
-    return { success: false, unavailableDates: [] }
+    console.error("[reservations] available dates failed", error instanceof Error ? error.message : error)
+    return { success: false, unavailableDates: [] as string[] }
   }
-}
-
-function calculatePrice(formula: string, guests: number): number {
-  let basePrice = 50 // Prix par défaut
-
-  // Brunch formulas
-  if (formula.includes("Brunch Cocktail") || formula.includes("55€") || formula.includes("€55")) {
-    basePrice = 55
-  } else if (
-    formula.includes("Brunch Traditionnel") ||
-    formula.includes("Traditional Brunch") ||
-    formula.includes("65€") ||
-    formula.includes("€65")
-  ) {
-    basePrice = 65
-  }
-  // Menu formulas
-  else if (
-    formula.includes("Menu Découverte") && (formula.includes("95€") || formula.includes("€95")) ||
-    (formula.includes("Discovery Menu") && (formula.includes("€95") || formula.includes("95€")))
-  ) {
-    basePrice = 95
-  } else if (
-    formula.includes("Menu Premium") ||
-    formula.includes("Premium Menu")
-  ) {
-    if (formula.includes("145€") || formula.includes("€145")) basePrice = 145
-    else if (formula.includes("120€") || formula.includes("€120")) basePrice = 120
-    else basePrice = 145
-  } else if (
-    formula.includes("Menu de Mariage") || formula.includes("Wedding Menu") ||
-    formula.includes("250€") || formula.includes("€250")
-  ) {
-    basePrice = 250
-  } else if (
-    formula.includes("Cocktail Dînatoire") || formula.includes("Cocktail Dinner") ||
-    formula.includes("100€") || formula.includes("€100")
-  ) {
-    basePrice = 100
-  }
-  // Cocktail formulas
-  else if (
-    formula.includes("Bar Découverte") ||
-    formula.includes("Discovery Bar") ||
-    formula.includes("38€") ||
-    formula.includes("€38")
-  ) {
-    basePrice = 38
-  } else if (
-    formula.includes("Bar Plaisir") ||
-    formula.includes("Pleasure Bar") ||
-    formula.includes("50€") ||
-    formula.includes("€50")
-  ) {
-    basePrice = 50
-  } else if (
-    formula.includes("Bar Premium") ||
-    formula.includes("Premium Bar") ||
-    formula.includes("100€") ||
-    formula.includes("€100")
-  ) {
-    basePrice = 100
-  } else if (
-    formula.includes("Sans Alcool") ||
-    formula.includes("Alcohol-free") ||
-    formula.includes("22€") ||
-    formula.includes("€22")
-  ) {
-    basePrice = 22
-  }
-  // Wine pairing
-  else if (formula.includes("Accords") || formula.includes("Pairing")) {
-    basePrice = 40 // Prix moyen entre 30€ et 50€
-  }
-
-  return basePrice * guests
 }

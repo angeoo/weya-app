@@ -6,9 +6,10 @@ export interface Reservation {
   // User Reference
   user_id: string
   user_email: string
-  // Redundant user details for easy querying/emailing
+  // Contact details as submitted with this request (never copied onto another user's profile)
   name: string
   email: string
+  phone?: string
 
   // Event Details
   event_date: string
@@ -20,15 +21,21 @@ export interface Reservation {
   time_slot?: string | null
   location: string
   guests: number
+  /** Human-readable label, built server-side from the offer catalogue. */
   formula: string
+  formula_slug?: string
+  with_option?: boolean
   message?: string
 
   // Reservation Management
   status: "pending" | "confirmed" | "cancelled" | "completed"
   admin_notes?: string
-  confirmation_token: string
+  /** SHA-256 of the admin link token. */
+  admin_token_hash?: string
+  /** Legacy plain token (reservations created before token hashing). */
+  confirmation_token?: string
 
-  // Pricing
+  // Pricing (computed server-side)
   total_price: number
   currency: "EUR"
 
@@ -44,32 +51,26 @@ export interface Reservation {
   cancellation_reason?: string
 }
 
-// types/reservations.ts
+/** Raw booking-form payload. Untrusted: always validated server-side (see createReservation). */
 export type CreateReservationData = {
-  name: string;
-  email: string;
-  phone?: string;
-  event_date: string;         // ISO
-  time_slot?: string;         // optional granularity
-  location: string;
-  guests: number;
-  formula: string;
-  message?: string;
-  language: "fr" | "en";
-};
+  name: string
+  email: string
+  phone?: string
+  event_date: string // YYYY-MM-DD
+  location: string
+  guests: number
+  /** Offer slug (see lib/offers.ts). */
+  formula: string
+  withOption?: boolean
+  message?: string
+  language: "fr" | "en"
+  /** Honeypot: hidden field that humans leave empty. */
+  website?: string
+}
 
 export type CreateReservationResult = {
-  success: boolean;
-  reservation_id: string;     // stringified ObjectId
-  message: string;
-};
-
-
-export interface AdminActionData {
-  // Provide either reservation_id or confirmation_token
-  reservation_id?: string
-  confirmation_token?: string
-  action: "confirm" | "cancel"
-  admin_notes?: string
-  cancellation_reason?: string
+  success: boolean
+  message: string
 }
+
+export type AdminAction = "confirm" | "cancel"
