@@ -1,11 +1,11 @@
 import "server-only"
 import { Resend } from "resend"
-import { fromAddress } from "@/lib/config"
+import { RESEND_API_KEY, fromAddress } from "@/lib/config"
 
 // Created lazily: the Resend constructor throws when the key is missing
 let resendClient: Resend | null = null
 function getResend() {
-  resendClient ??= new Resend(process.env.RESEND_API_KEY)
+  resendClient ??= new Resend(RESEND_API_KEY)
   return resendClient
 }
 
