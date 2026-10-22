@@ -19,7 +19,10 @@ const nextConfig = {
     ignoreBuildErrors: false,
   },
   images: {
-    unoptimized: true,
+    // Originals are up to 2000px / 400 KB: serve resized AVIF/WebP instead (cached on the CDN)
+    formats: ["image/avif", "image/webp"],
+    // 7 days. Replacing a file under the same name can show the old version until then: rename it instead
+    minimumCacheTTL: 604800,
   },
   async headers() {
     return [

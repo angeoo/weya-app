@@ -12,8 +12,17 @@ import type { AdminAction, Reservation } from "@/types/reservation"
 
 type StoredReservation = Reservation & { _id: import("mongodb").ObjectId }
 
-/** Matches a reservation by the hash of its admin token (plain tokens are never stored). */
-const tokenFilter = (token: string) => ({ admin_token_hash: hashToken(token) })
+const LEGACY_TOKEN = /^[0-9a-f]{24}$/
+
+/**
+ * Matches a reservation by the hash of its admin token (plain tokens are never stored).
+ * Requests created before token hashing only have a plain `confirmation_token` (ObjectId hex):
+ * without this fallback their admin links show "invalid link" and no client email is sent.
+ */
+const tokenFilter = (token: string) =>
+  LEGACY_TOKEN.test(token)
+    ? { $or: [{ admin_token_hash: hashToken(token) }, { confirmation_token: token }] }
+    : { admin_token_hash: hashToken(token) }
 
 export async function findReservationByToken(token: string) {
   const db = await getDb()
@@ -80,13 +89,15 @@ export async function processReservation(
       ? confirmationTemplate(emailProps, language)
       : cancellationTemplate({ ...emailProps, cancellation_reason: cancellationReason }, language)
 
-  await sendEmail({
+  const tag = action === "confirm" ? "confirmation" : "cancellation"
+  const sent = await sendEmail({
     to: [reservation.email],
     subject: template.subject,
     html: template.html,
     replyTo: ADMIN_EMAIL,
-    tag: action === "confirm" ? "confirmation" : "cancellation",
+    tag,
   })
+  await col.updateOne({ _id: reservation._id }, { $set: { [`email_status.${tag}`]: sent ? "sent" : "failed" } })
 
   return { ok: true, reservation }
 }

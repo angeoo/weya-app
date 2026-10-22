@@ -50,6 +50,8 @@ export async function createReservation(input: CreateReservationData): Promise<C
 
   // 2. Honeypot: bots fill the hidden field. Pretend success so they don't adapt.
   if (data.website) {
+    // Logged so a browser autofill filling the field (real client silently dropped) shows up in logs
+    console.warn("[reservations] honeypot triggered, request dropped")
     return { success: true, message: m.success }
   }
 
@@ -137,7 +139,7 @@ export async function createReservation(input: CreateReservationData): Promise<C
     }
 
     const clientEmail = pendingReservationTemplate({ ...emailProps, admin_token: undefined }, lang)
-    await sendEmail({
+    const pendingSent = await sendEmail({
       to: [data.email],
       subject: clientEmail.subject,
       html: clientEmail.html,
@@ -154,13 +156,24 @@ export async function createReservation(input: CreateReservationData): Promise<C
         recent_reservations: recentCount,
       },
     })
-    await sendEmail({
+    const adminSent = await sendEmail({
       to: ADMIN_EMAILS,
       subject: adminEmail.subject,
       html: adminEmail.html,
       replyTo: data.email,
       tag: "admin-notification",
     })
+
+    // Delivery outcome kept on the request, so silent email failures can be spotted in the database
+    await reservations.updateOne(
+      { _id: result.insertedId },
+      {
+        $set: {
+          "email_status.pending": pendingSent ? "sent" : "failed",
+          "email_status.admin": adminSent ? "sent" : "failed",
+        },
+      },
+    )
 
     // Only a message goes back to the browser: no ids, no user data
     return { success: true, message: m.success }

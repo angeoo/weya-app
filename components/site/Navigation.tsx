@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Menu } from "lucide-react"
@@ -40,8 +41,9 @@ export function Navigation() {
       }`}
     >
       <nav className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-10">
-        <Link href="/" className="font-serif text-xl sm:text-2xl tracking-[0.25em] uppercase">
-          Weya Privé
+        <Link href="/" className="flex items-center gap-3 font-serif text-xl sm:text-2xl tracking-[0.25em] uppercase">
+          <Image src="/images/weya-logo.png" alt="" width={271} height={240} priority className="h-11 w-auto" />
+          <span>Weya Privé</span>
         </Link>
 
         <ul className="hidden lg:flex items-center gap-9">
@@ -74,7 +76,10 @@ export function Navigation() {
             </button>
           </SheetTrigger>
           <SheetContent side="right" className="w-full sm:max-w-sm bg-ivory border-l border-border p-8">
-            <SheetTitle className="font-serif text-xl tracking-[0.25em] uppercase font-normal">Weya Privé</SheetTitle>
+            <SheetTitle className="flex items-center gap-3 font-serif text-xl tracking-[0.25em] uppercase font-normal">
+              <Image src="/images/weya-logo.png" alt="" width={271} height={240} className="h-10 w-auto" />
+              Weya Privé
+            </SheetTitle>
             <ul className="mt-12 flex flex-col gap-6">
               {links.map((link) => (
                 <li key={link.href}>

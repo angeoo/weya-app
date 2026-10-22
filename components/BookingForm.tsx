@@ -365,6 +365,18 @@ export function BookingForm({ preset = "" }: { preset?: string }) {
             className={fieldClass}
             placeholder={f.locationPlaceholder}
           />
+          {/* New tab: following the link must not wipe what the visitor has already typed */}
+          <p className="text-sm text-stone">
+            {t.travel.formHint}{" "}
+            <a
+              href="/experiences#deplacement"
+              target="_blank"
+              rel="noopener"
+              className="whitespace-nowrap border-b border-current text-espresso hover:text-bronze transition-colors"
+            >
+              {t.travel.formHintLink}
+            </a>
+          </p>
         </div>
       </div>
 
@@ -397,13 +409,16 @@ export function BookingForm({ preset = "" }: { preset?: string }) {
       </div>
       {/* Honeypot: invisible to people, filled by bots; the server silently ignores such requests */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
-        <label htmlFor="website">Website</label>
+        {/* Neutral name/id: "website"-like names get filled by browser autofill and password managers */}
+        <label htmlFor="wy-hp">Leave empty</label>
         <input
-          id="website"
-          name="website"
+          id="wy-hp"
+          name="wy-hp"
           type="text"
           tabIndex={-1}
           autoComplete="off"
+          data-1p-ignore
+          data-lpignore="true"
           value={formData.website}
           onChange={(e) => setFormData({ ...formData, website: e.target.value })}
         />

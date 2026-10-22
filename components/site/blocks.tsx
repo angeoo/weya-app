@@ -1,5 +1,6 @@
 "use client"
 
+import Image from "next/image"
 import Link from "next/link"
 import { useLanguage } from "@/components/LanguageProvider"
 import type { BarFormula, Experience } from "@/data/content"
@@ -37,12 +38,13 @@ export function ExperienceCard({ experience }: { experience: Experience }) {
   const { t } = useLanguage()
   return (
     <Link href={`/experiences#${experience.slug}`} className="group block">
-      <div className="aspect-[4/5] overflow-hidden bg-sand">
-        <img
+      <div className="relative aspect-[4/5] overflow-hidden bg-sand">
+        <Image
           src={experience.image}
           alt={experience.title}
-          loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-105"
+          fill
+          sizes="(min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+          className="object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-105"
         />
       </div>
       <h3 className="mt-6 text-2xl md:text-3xl text-espresso">{experience.title}</h3>
@@ -60,8 +62,8 @@ export function ExperienceBlock({ experience, reversed }: { experience: Experien
   return (
     <article id={experience.slug} className="scroll-mt-28 grid gap-10 lg:gap-20 lg:grid-cols-2 items-center">
       <Reveal className={reversed ? "lg:order-2" : ""}>
-        <div className="aspect-[4/5] overflow-hidden bg-sand">
-          <img src={experience.image} alt={experience.title} loading="lazy" className="h-full w-full object-cover" />
+        <div className="relative aspect-[4/5] overflow-hidden bg-sand">
+          <Image src={experience.image} alt={experience.title} fill sizes="(min-width: 1280px) 600px, (min-width: 1024px) 50vw, 100vw" className="object-cover" />
         </div>
       </Reveal>
 
@@ -101,8 +103,14 @@ export function BarFormulaCard({ formula }: { formula: BarFormula }) {
   const { t } = useLanguage()
   return (
     <article className="flex flex-col bg-ivory h-full">
-      <div className="aspect-square overflow-hidden bg-sand">
-        <img src={formula.image} alt={formula.name} loading="lazy" className="h-full w-full object-cover" />
+      <div className="relative aspect-square overflow-hidden bg-sand">
+        <Image
+          src={formula.image}
+          alt={formula.name}
+          fill
+          sizes="(min-width: 1280px) 300px, (min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+          className="object-cover"
+        />
       </div>
       <div className="flex flex-1 flex-col p-7">
         <p className="eyebrow">{formula.duration}</p>
@@ -143,8 +151,8 @@ export function CustomMenuSection() {
           </Link>
         </Reveal>
         <Reveal>
-          <div className="aspect-[4/3] overflow-hidden bg-sand">
-            <img src={t.custom.image} alt={t.custom.title} loading="lazy" className="h-full w-full object-cover" />
+          <div className="relative aspect-[4/3] overflow-hidden bg-sand">
+            <Image src={t.custom.image} alt={t.custom.title} fill sizes="(min-width: 1280px) 600px, (min-width: 1024px) 50vw, 100vw" className="object-cover" />
           </div>
         </Reveal>
       </div>
@@ -196,6 +204,58 @@ export function WhyUs() {
           ))}
         </ol>
       </div>
+    </section>
+  )
+}
+
+/** Travel fee policy (distance-based rates and conditions). Anchored at #deplacement. */
+export function TravelSection({ className = "" }: { className?: string }) {
+  const { t } = useLanguage()
+  const tr = t.travel
+  return (
+    <section id="deplacement" className={`scroll-mt-28 py-24 md:py-32 px-4 sm:px-6 ${className}`}>
+      <div className="mx-auto max-w-6xl grid gap-12 lg:grid-cols-[1fr_1.2fr] lg:gap-20 items-start">
+        <Reveal>
+          <SectionHeading align="left" eyebrow={tr.eyebrow} title={tr.title} subtitle={tr.intro} />
+        </Reveal>
+        <Reveal>
+          <p className="eyebrow mb-5">{tr.ratesTitle}</p>
+          <table className="w-full border-collapse border-t border-sand">
+            <thead className="sr-only">
+              <tr>
+                <th scope="col">{tr.distanceLabel}</th>
+                <th scope="col">{tr.feeLabel}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tr.rates.map((rate, i) => (
+                <tr key={rate.distance} className="border-b border-sand">
+                  <td className="py-4 pr-6 lining-nums text-[15px] text-espresso">{rate.distance}</td>
+                  <td
+                    className={`py-4 text-right font-serif lining-nums text-xl ${i === 0 ? "italic text-bronze" : "text-espresso"}`}
+                  >
+                    {rate.fee}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Reveal>
+      </div>
+
+      <div className="mx-auto mt-16 md:mt-20 max-w-6xl grid gap-10 md:grid-cols-3 md:gap-12">
+        {tr.notes.map((note) => (
+          <Reveal key={note.title}>
+            <div className="h-px w-10 bg-taupe" />
+            <h3 className="mt-6 text-2xl text-espresso">{note.title}</h3>
+            <p className="mt-3 text-[15px] text-stone leading-relaxed">{note.text}</p>
+          </Reveal>
+        ))}
+      </div>
+
+      <Reveal className="mx-auto mt-16 md:mt-20 max-w-3xl text-center">
+        <p className="font-serif italic text-xl md:text-2xl text-espresso leading-snug">{tr.guarantee}</p>
+      </Reveal>
     </section>
   )
 }

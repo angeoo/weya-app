@@ -93,7 +93,7 @@ export function adminPage({ status = 200, title, eyebrow, heading, intro, rows, 
 <body>
   <main class="wrap">
     <div class="card">
-      <span class="brand">Weya Privé</span>
+      <span class="brand"><img src="/images/weya-logo.png" width="68" height="60" alt="" style="display:block;margin:0 auto 14px">Weya Privé</span>
       <div class="body">
         <p class="eyebrow">${esc(eyebrow)}</p>
         <h1>${heading}</h1>

@@ -1,7 +1,7 @@
 "use client"
 
 import { useLanguage } from "@/components/LanguageProvider"
-import { CtaBand, CustomMenuSection, ExperienceBlock, PageHeader } from "../blocks"
+import { CtaBand, CustomMenuSection, ExperienceBlock, PageHeader, TravelSection } from "../blocks"
 
 export function ExperiencesView() {
   const { t } = useLanguage()
@@ -17,6 +17,7 @@ export function ExperiencesView() {
         </div>
       </section>
       <CustomMenuSection />
+      <TravelSection />
       <CtaBand />
     </>
   )

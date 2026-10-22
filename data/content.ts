@@ -407,6 +407,42 @@ const fr = {
       generic: "Une erreur est survenue. Veuillez réessayer.",
     },
   },
+  travel: {
+    eyebrow: "Déplacement & logistique",
+    title: "Nous venons jusqu'à vous",
+    intro:
+      "Chez Weya Privé, chaque prestation est réalisée directement sur votre lieu de réception. Afin de couvrir le temps de trajet, le transport, l'essence et la logistique nécessaire au déplacement du matériel professionnel, des frais de déplacement peuvent s'appliquer.",
+    ratesTitle: "Tarifs de déplacement",
+    distanceLabel: "Distance",
+    feeLabel: "Frais",
+    rates: [
+      { distance: "0 à 15 km", fee: "Offert" },
+      { distance: "15 à 30 km", fee: "+20 €" },
+      { distance: "30 à 50 km", fee: "+40 €" },
+      { distance: "50 à 75 km", fee: "+60 €" },
+      { distance: "75 à 100 km", fee: "+80 €" },
+      { distance: "100 à 150 km", fee: "+120 €" },
+      { distance: "150 à 250 km", fee: "Sur devis" },
+    ],
+    notes: [
+      {
+        title: "Au-delà de l'Île-de-France",
+        text: "Les déplacements hors Île-de-France sont étudiés sur devis selon la destination, la durée du trajet et la logistique nécessaire.",
+      },
+      {
+        title: "Péages & stationnement",
+        text: "Les frais de péage et de stationnement nécessaires à la prestation peuvent être facturés en supplément, sur la base des frais réellement engagés.",
+      },
+      {
+        title: "Transport de matériel",
+        text: "Pour les prestations nécessitant le transport d'un volume important de matériel professionnel, une participation logistique complémentaire peut être appliquée et sera indiquée avant validation du devis.",
+      },
+    ],
+    guarantee:
+      "Aucun frais supplémentaire ne sera appliqué sans avoir été communiqué au client avant confirmation de la prestation.",
+    formHint: "Déplacement offert jusqu'à 15 km, puis selon la distance (communiqué avant confirmation).",
+    formHintLink: "Voir le barème",
+  },
   contact: {
     eyebrow: "Contact",
     title: "Parlons de votre projet",
@@ -415,7 +451,7 @@ const fr = {
     phoneLabel: "Téléphone",
     instagramLabel: "Instagram",
     coverageLabel: "Zone d'intervention",
-    coverage: "Île-de-France · Déplacements possibles hors région (+60 %)",
+    coverage: "Île-de-France · Déplacement offert jusqu'à 15 km · Hors région sur devis",
     email: "sarahweya@yahoo.fr",
     phone: "06 52 40 49 69",
     instagram: "@weyaaa",
@@ -792,6 +828,41 @@ const en: SiteContent = {
       generic: "An error occurred. Please try again.",
     },
   },
+  travel: {
+    eyebrow: "Travel & logistics",
+    title: "We come to you",
+    intro:
+      "At Weya Privé, every service takes place directly at your venue. To cover travel time, transport, fuel and the logistics of moving professional equipment, travel fees may apply.",
+    ratesTitle: "Travel fees",
+    distanceLabel: "Distance",
+    feeLabel: "Fee",
+    rates: [
+      { distance: "0 to 15 km", fee: "Free" },
+      { distance: "15 to 30 km", fee: "+€20" },
+      { distance: "30 to 50 km", fee: "+€40" },
+      { distance: "50 to 75 km", fee: "+€60" },
+      { distance: "75 to 100 km", fee: "+€80" },
+      { distance: "100 to 150 km", fee: "+€120" },
+      { distance: "150 to 250 km", fee: "On quotation" },
+    ],
+    notes: [
+      {
+        title: "Beyond the Paris region",
+        text: "Travel outside the Île-de-France region is quoted individually based on the destination, travel time and logistics required.",
+      },
+      {
+        title: "Tolls & parking",
+        text: "Toll and parking costs required for the service may be charged in addition, based on the actual costs incurred.",
+      },
+      {
+        title: "Equipment transport",
+        text: "For services requiring a large volume of professional equipment to be transported, an additional logistics contribution may apply and will be stated before the quote is approved.",
+      },
+    ],
+    guarantee: "No additional fee will be applied without being communicated to the client before the service is confirmed.",
+    formHint: "Travel is free up to 15 km, then based on distance (stated before confirmation).",
+    formHintLink: "See the rates",
+  },
   contact: {
     eyebrow: "Contact",
     title: "Let's talk about your project",
@@ -800,7 +871,7 @@ const en: SiteContent = {
     phoneLabel: "Phone",
     instagramLabel: "Instagram",
     coverageLabel: "Service area",
-    coverage: "Paris region · Travel outside the region possible (+60%)",
+    coverage: "Paris region · Free travel up to 15 km · Outside the region on quotation",
     email: "sarahweya@yahoo.fr",
     phone: "06 52 40 49 69",
     instagram: "@weyaaa",

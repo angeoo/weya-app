@@ -2,7 +2,7 @@
 
 import { useLanguage } from "@/components/LanguageProvider"
 import { Reveal } from "../Reveal"
-import { BarFormulaCard, CtaBand, PageHeader } from "../blocks"
+import { BarFormulaCard, CtaBand, PageHeader, TravelSection } from "../blocks"
 
 export function BarView() {
   const { t } = useLanguage()
@@ -28,6 +28,7 @@ export function BarView() {
           <p className="text-sm uppercase tracking-[0.15em]">{t.bar.minGuestsLabel}</p>
         </Reveal>
       </section>
+      <TravelSection />
       <CtaBand />
     </>
   )

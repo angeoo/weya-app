@@ -6,11 +6,7 @@ export const metadata: Metadata = {
   description: "Réservez votre expérience gastronomique à domicile. Réponse sous 24 h.",
 }
 
-export default async function ReservationPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ formule?: string | string[] }>
-}) {
-  const { formule } = await searchParams
-  return <ReservationView preset={typeof formule === "string" ? formule : undefined} />
+// Static page served from the CDN: the ?formule= preset is read client-side (see ReservationView)
+export default function ReservationPage() {
+  return <ReservationView />
 }

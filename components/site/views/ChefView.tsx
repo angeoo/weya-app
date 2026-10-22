@@ -1,5 +1,6 @@
 "use client"
 
+import Image from "next/image"
 import { useLanguage } from "@/components/LanguageProvider"
 import { Reveal } from "../Reveal"
 import { SectionHeading } from "../SectionHeading"
@@ -15,8 +16,8 @@ export function ChefView() {
       <section className="py-24 md:py-32 px-4 sm:px-6">
         <div className="mx-auto max-w-6xl grid gap-12 lg:grid-cols-2 lg:gap-20 items-start">
           <Reveal className="lg:sticky lg:top-28">
-            <div className="aspect-[4/5] overflow-hidden bg-sand">
-              <img src="/images/chef/portrait.jpg" alt={t.about.eyebrow} className="h-full w-full object-cover" />
+            <div className="relative aspect-[4/5] overflow-hidden bg-sand">
+              <Image src="/images/chef/portrait.jpg" alt={t.about.eyebrow} fill priority sizes="(min-width: 1280px) 600px, (min-width: 1024px) 50vw, 100vw" className="object-cover" />
             </div>
           </Reveal>
           <Reveal className="space-y-6">

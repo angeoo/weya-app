@@ -118,7 +118,10 @@ const layout = ({
       <tr><td align="center" style="padding:32px 12px;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:${C.ivory};">
           <tr><td align="center" style="padding:36px 32px 30px;border-bottom:1px solid ${C.sand};">
-            <a href="${siteUrl()}" style="text-decoration:none;font-family:${SERIF};font-size:22px;letter-spacing:7px;text-transform:uppercase;color:${C.espresso};">Weya Privé</a>
+            <a href="${siteUrl()}" style="text-decoration:none;font-family:${SERIF};font-size:22px;letter-spacing:7px;text-transform:uppercase;color:${C.espresso};">
+              <img src="${siteUrl()}/images/weya-logo.png" width="68" height="60" alt="" style="display:block;margin:0 auto 14px;border:0;width:68px;height:60px;">
+              Weya Privé
+            </a>
           </td></tr>
           <tr><td style="padding:44px 40px 48px;">
             ${body}
@@ -161,7 +164,7 @@ export const pendingReservationTemplate = (props: EmailTemplateProps, language: 
       formula: "Expérience",
       message_label: "Votre message",
       total: "Total estimé",
-      totalNote: "Montant indicatif, confirmé avec vous selon le menu final.",
+      totalNote: "Montant indicatif hors frais de déplacement, confirmé avec vous selon le menu final.",
       quote: "Sur devis",
       quoteNote: "Nous revenons vers vous avec un devis personnalisé.",
       payment:
@@ -172,6 +175,9 @@ export const pendingReservationTemplate = (props: EmailTemplateProps, language: 
         "Vous recevez une confirmation, ou une proposition d'ajustement, sous 24 h.",
         "Nous finalisons ensemble le menu et les derniers détails.",
       ],
+      travel:
+        "Frais de déplacement : offerts jusqu'à 15 km, puis selon la distance (voir le barème). Aucun frais supplémentaire ne sera appliqué sans vous avoir été communiqué avant confirmation.",
+      travelLink: "voir le barème",
       cta: "Découvrir nos expériences",
       signature: "Avec gourmandise,<br/>L'équipe Weya Privé",
       footerNote: "Une question ? Répondez simplement à cet email.",
@@ -190,7 +196,7 @@ export const pendingReservationTemplate = (props: EmailTemplateProps, language: 
       formula: "Experience",
       message_label: "Your message",
       total: "Estimated total",
-      totalNote: "Indicative amount, confirmed with you based on the final menu.",
+      totalNote: "Indicative amount excluding travel fees, confirmed with you based on the final menu.",
       quote: "On quotation",
       quoteNote: "We will get back to you with a personalised quote.",
       payment:
@@ -201,6 +207,9 @@ export const pendingReservationTemplate = (props: EmailTemplateProps, language: 
         "You receive a confirmation, or a suggested adjustment, within 24 hours.",
         "Together we finalise the menu and the last details.",
       ],
+      travel:
+        "Travel fees: free up to 15 km, then based on distance (see the rates). No additional fee will be applied without being communicated to you before confirmation.",
+      travelLink: "see the rates",
       cta: "Discover our experiences",
       signature: "With warm regards,<br/>The Weya Privé team",
       footerNote: "A question? Simply reply to this email.",
@@ -228,6 +237,12 @@ export const pendingReservationTemplate = (props: EmailTemplateProps, language: 
         : highlight(t.total, t.quote, t.quoteNote)
     }
     ${paragraph(t.payment)}
+    ${paragraph(
+      t.travel.replace(
+        t.travelLink,
+        `<a href="${siteUrl()}/experiences#deplacement" style="color:${C.espresso};">${t.travelLink}</a>`,
+      ),
+    )}
     ${sectionTitle(t.next)}
     ${numberedSteps(t.steps)}
     <div style="margin-top:36px;text-align:center;">${button(`${siteUrl()}/experiences`, t.cta, "outline")}</div>
@@ -283,7 +298,7 @@ export const adminNotificationTemplate = (props: AdminEmailProps) => {
     ${eyebrow("Nouvelle demande de réservation")}
     ${heading(`${esc(props.name)}`)}
     ${paragraph(`${esc(props.formula)}<br/>${formatDate(props.event_date, "fr")} · ${esc(props.guests)} convives`)}
-    ${highlight("Total estimé", priceLabel)}
+    ${highlight("Total estimé", priceLabel, "Hors frais de déplacement : à calculer selon la distance et à communiquer au client avant confirmation.")}
     ${sectionTitle("Détails")}
     ${detailsTable(rows)}
     ${statsBlock}
@@ -323,6 +338,7 @@ export const confirmationTemplate = (props: EmailTemplateProps, language: "fr" |
       guests: "Convives",
       formula: "Expérience",
       total: "Total confirmé",
+      totalNote: "Hors frais de déplacement éventuels, communiqués avec vous au préalable.",
       quote: "Sur devis",
       next: "Prochaines étapes",
       steps: [
@@ -347,6 +363,7 @@ export const confirmationTemplate = (props: EmailTemplateProps, language: "fr" |
       guests: "Guests",
       formula: "Experience",
       total: "Confirmed total",
+      totalNote: "Excluding any travel fees, communicated to you beforehand.",
       quote: "On quotation",
       next: "Next steps",
       steps: [
@@ -373,7 +390,7 @@ export const confirmationTemplate = (props: EmailTemplateProps, language: "fr" |
       [t.guests, esc(props.guests)],
       [t.location, esc(props.location)],
     ])}
-    ${highlight(t.total, props.total_price > 0 ? formatPrice(props.total_price, language) : t.quote)}
+    ${highlight(t.total, props.total_price > 0 ? formatPrice(props.total_price, language) : t.quote, t.totalNote)}
     ${sectionTitle(t.next)}
     ${numberedSteps(t.steps)}
     ${paragraph(`${t.contact} <a href="tel:${phone.replace(/\s/g, "")}" style="color:${C.espresso};white-space:nowrap;">${phone}</a>.`)}

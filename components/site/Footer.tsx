@@ -1,5 +1,6 @@
 "use client"
 
+import Image from "next/image"
 import Link from "next/link"
 import { useLanguage } from "@/components/LanguageProvider"
 
@@ -19,6 +20,7 @@ export function Footer() {
     <footer className="bg-cream border-t border-border">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10 py-16 md:py-20 grid gap-12 md:grid-cols-3">
         <div>
+          <Image src="/images/weya-logo.png" alt="" width={271} height={240} className="h-16 w-auto mb-5" />
           <p className="font-serif text-2xl tracking-[0.25em] uppercase">Weya Privé</p>
           <p className="mt-4 text-sm text-stone">{t.footer.tagline}</p>
         </div>

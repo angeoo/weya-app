@@ -35,6 +35,9 @@ export interface Reservation {
   /** Legacy plain token (reservations created before token hashing). */
   confirmation_token?: string
 
+  /** Outcome of each transactional email ("sent" | "failed"), written after each send. */
+  email_status?: Partial<Record<"pending" | "admin" | "confirmation" | "cancellation", "sent" | "failed">>
+
   // Pricing (computed server-side)
   total_price: number
   currency: "EUR"
